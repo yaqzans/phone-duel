@@ -15,19 +15,20 @@ while read -r -u 3 mode x y; do
   PORT=$((16#$($A shell cat /proc/net/tcp /proc/net/tcp6 | tr -d '\r' | awk -v u="$APPID" '$4=="0A" && $8==u {n=split($2,a,":"); print a[n]}' | tail -1)))
   $A forward tcp:5047 tcp:$PORT >/dev/null
   python scripts/pc_bot.py 25 900 5047 > $O/$mode.log 2>&1 & BOT=$!
-  sleep 1.8; tap 180 628; sleep 1.1; tap $x $y; sleep 1; tap 180 655
+  sleep 1.8; tap 180 628; sleep 1.1; tap $x $y; sleep 1; $A exec-out screencap -p > $O/pick-$mode.png; tap 180 655
   if saw "screen: (PC BOT|POINT)"; then
     $A shell dumpsys gfxinfo $P reset >/dev/null; sleep 1.2; mkdir -p runs/smooth; $A shell dumpsys gfxinfo $P > runs/smooth/point.txt
     ours; $A shell input keyevent 25; saw "cue: MARKED"; sleep 0.8; $A exec-out screencap -p > $O/$mode.png
   fi
+  grep -q "'mode': '${mode^^}'" $O/$mode.log || { echo "  WRONG GAME for $mode"; BAD=$((BAD + 1)); }
   echo "$mode: phone shows '$(last)', PC got $(grep -c "'mode': '${mode^^}'" $O/$mode.log) $mode round"
   kill $BOT 2>/dev/null; $A forward --remove tcp:5047; $A logcat -d -b crash | grep -c "$P" | sed 's/^0$//; s/^\([1-9].*\)/  CRASH LINES: \1/' | grep . 
 done 3<<'LIST'
-standoff 180 246
-quick 267 296
-fake 267 396
-rusty 180 446
-eye 93 396
-noon 93 296
+quick 180 246
+fake 267 296
+rusty 267 396
+eye 180 446
+noon 93 396
+standoff 93 296
 LIST
 python scripts/smooth.py point; $A shell am force-stop $P; $A shell cmd media_session volume --stream 3 --get | tail -1; echo "problems: $BAD"; exit $BAD
