@@ -158,9 +158,9 @@ class HuntTest : AppBench() {
         clicks = 0; spin(440f, 170, 90); assertTrue("a hard flick runs on: $clicks", clicks > 8)
         click("Hunt outlaws"); assertTrue(words(), "BOUNTY" in words())
         val landed = HashSet<Int>()
-        for (i in 0 until 10) { act.stage.show(ModeScene({}, null, {}, "Back" to {})); spin(420f, 120 + i * 17, 80L + i * 3); landed += act.stage.scene!!.spinner!!.top }
+        for (i in 0 until 10) { act.stage.show(ModeScene({}, null, {}, "Back" to {})); spin(346f, 120 + i * 17, 80L + i * 3); landed += act.stage.scene!!.spinner!!.top }
         snap("74-fate"); assertTrue("it is not always the same one: $landed", landed.size >= 3)
-        val m = act.stage.scene!!; val up = m.taps.take(6).minByOrNull { it.y }!!; assertEquals("the top one is the one it names", Mode.entries.map { it.title }[m.spinner!!.top], up.label)
+        val m = act.stage.scene!!; val up = m.taps.take(6).minByOrNull { it.y }!!; assertTrue("the top one is the one it names", up.label.startsWith(Mode.entries[m.spinner!!.top].title))
     }
 
     @Test fun soundsPageOpensAndGoesBack() {
@@ -293,7 +293,7 @@ class ScreensTest : AppBench() {
             )) { act.show(s); bad += collisions("${s.look} ${s.big} / ${s.small.take(30)}") }
             stage().show(PaperScene("LEGEND", true, "$who 3, Nadia 1", "", duel, leave)); bad += collisions("rematch")
         }
-        for (k in listOf(null, true, false)) { stage().show(ModeScene({}, k, {}, "Back" to {})); bad += collisions("modes $k") }
+        for (k in listOf(null, true, false)) for (m in Mode.entries) { stage().show(ModeScene({}, k, {}, "Back" to {}, m.ordinal)); bad += collisions("modes $k $m"); snap("76-pick-${m.name}-$k") }
         stage().show(PosterScene("ALL BY YOURSELF", "BOUNTY\nHUNT", "Caught: 123. Fastest: 0.42 seconds.\nNext: One Eyed Wanda, \$2050.",
             choices = listOf("Keep hunting" to {}, "Learn the sounds" to {}), quiet = listOf("Start over" to {}, "Back" to {}))); bad += collisions("board")
         stage().show(PosterScene("TAP TO HEAR AND FEEL", "SOUNDS", "Instruments: FluidR3 by Frank Wen, CC BY 3.0", choices = listOf("Aim is set", "Ready, now wait", "The bell: draw!", "You win", "You're dead", "Too soon", "Missed").map { it to {} }, quiet = listOf("Back" to {}))); bad += collisions("sounds")
@@ -354,6 +354,10 @@ class ConnectTest : AppBench() {
         guest.send(peer.first(), """{"k":"ping","id":"g1","t":5}""")
         await("pong") { inbox.any { it.getString("k") == "pong" } }
         click("Pick a game"); snap("72-modes-two"); click("Rusty gun")
+        assertTrue("a tap explains, it does not start", inbox.none { it.getString("k") == "round" })
+        act.stage.frozenAt = null; val c = Canvas(Bitmap.createBitmap(108, 240, Bitmap.Config.ARGB_8888))
+        repeat(200) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)); act.stage.draw(c) }; act.stage.frozenAt = 3f
+        assertFalse("it comes to a stop", act.stage.scene!!.spinner!!.moving); assertEquals("RUSTY", Mode.entries[act.stage.scene!!.spinner!!.top].name); snap("75-rusty-picked"); click("Play")
         await("round") { inbox.any { it.getString("k") == "round" && it.getString("mode") == "RUSTY" } }
         assertTrue(words(), "Point at NADIA" in words()); hold(5.0, 0.0, 500); volume(); assertTrue(words(), "Rusty gun" in words())
         guest.stop()

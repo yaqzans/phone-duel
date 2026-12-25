@@ -53,6 +53,7 @@ class MainActivity : Activity(), World, Fx, SensorEventListener {
     private var game: Game? = null
     private var solo = false
     private var knockout = false
+    private var lastPick = Mode.QUICK.ordinal // the easiest one to start with
     private var volumeBefore = -1
     private var muted = false
     private var lastBack = -60_000L
@@ -251,8 +252,8 @@ class MainActivity : Activity(), World, Fx, SensorEventListener {
 
     private fun pickMode() {
         val g = game ?: return
-        stage.show(ModeScene({ m -> game?.startMatch(m, knockout) }, if (g.players.size > 2) knockout else null, { knockout = !knockout; pickMode() },
-            "Back" to { if (g.phase == Phase.LOBBY) g.reshow() else home() }))
+        stage.show(ModeScene({ m -> lastPick = m.ordinal; game?.startMatch(m, knockout) }, if (g.players.size > 2) knockout else null, { knockout = !knockout; lastPick = it; pickMode() },
+            "Back" to { if (g.phase == Phase.LOBBY) g.reshow() else home() }, lastPick))
     }
 
     /** Gives whatever the game says its look, plus the buttons that make sense right now. */

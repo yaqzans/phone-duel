@@ -175,8 +175,9 @@ class Field(val view: TextView, val x: Float, val y: Float, val w: Float, val h:
  * A cylinder you can flick. It clicks past every chamber, slows down and settles on one.
  * [turn] is in chambers, the same way round as the drawing.
  */
-class Spinner(val cx: Float, val cy: Float) {
-    var turn = 0f; private set
+class Spinner(val cx: Float, val cy: Float, start: Int = 0) {
+    var turn = start.toFloat(); private set
+    private var goal: Int? = null
     private var speed = 0f // chambers a second
     private var last = 0f
     private var held = false
@@ -184,7 +185,7 @@ class Spinner(val cx: Float, val cy: Float) {
     var spun = false; private set // has been flicked properly at least once
     fun covers(x: Float, y: Float) = hypot(x - cx, y - cy) < 180
 
-    fun grab(x: Float, y: Float) { held = true; moving = true; speed = 0f; last = angle(x, y) }
+    fun grab(x: Float, y: Float) { goal = null; held = true; moving = true; speed = 0f; last = angle(x, y) }
     private fun angle(x: Float, y: Float) = Math.toDegrees(atan2(y - cy, x - cx).toDouble()).toFloat()
 
     /** Follows the finger. [dt] in seconds. */
@@ -200,9 +201,22 @@ class Spinner(val cx: Float, val cy: Float) {
 
     fun letGo() { held = false; if (abs(speed) > 4) spun = true }
 
+    /** Turns chamber [i] to the top, the short way round. */
+    fun bring(i: Int) {
+        val now = turn.roundToInt()
+        val d = Math.floorMod(i - now, 6)
+        goal = now + if (d > 3) d - 6 else d
+        speed = 0f; spun = false; moving = true
+    }
+
     /** One step on its own. True while it still moves. */
     fun step(dt: Float): Boolean {
         if (held || !moving) return moving
+        goal?.let {
+            turn += (it - turn) * min(1f, dt * 9)
+            if (abs(it - turn) < 0.004f) { turn = it.toFloat(); moving = false; goal = null }
+            return moving
+        }
         if (abs(speed) > 1.3f) { turn += speed * dt; speed *= exp(-0.9f * dt) }
         else {
             val home = (turn + speed * 0.25f).roundToInt().toFloat()
@@ -214,7 +228,7 @@ class Spinner(val cx: Float, val cy: Float) {
     }
 
     /** Which chamber sits at the top. */
-    val top get() = Math.floorMod(turn.roundToInt(), 6)
+    val top get() = Math.floorMod(goal ?: turn.roundToInt(), 6)
 }
 
 abstract class Scene(val words: String) {
@@ -278,12 +292,19 @@ class Stage(context: Context) : ViewGroup(context) {
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (grabbed) {
                 if (e.eventTime - lastMove > 90) s.drag(x, y, 0.1f) // stopped first, then let go
-                s.letGo(); lastFrame = SystemClock.uptimeMillis(); grabbed = false
-                if (still) { while (s.step(0.02f)) Unit; rest() }
-                postInvalidateOnAnimation()
+                s.letGo(); grabbed = false
+                coast()
             }
         }
         return grabbed
+    }
+    /** Lets the cylinder run on its own. */
+    private fun coast() {
+        val s = scene?.spinner ?: return
+        if (!s.moving) return
+        lastFrame = SystemClock.uptimeMillis()
+        if (still) { while (s.step(0.02f)) Unit; rest() }
+        postInvalidateOnAnimation()
     }
     private fun clicks(s: Spinner) { val n = s.turn.roundToInt(); if (n != clicked) { clicked = n; onClick() } }
     private fun rest() { scene?.settled(); requestLayout() }
@@ -324,7 +345,7 @@ class Stage(context: Context) : ViewGroup(context) {
             tag = t
             text = t.label
             // A pocket can brush the screen, so in the dark one brush must not end the game.
-            if ((t === way || t === speaker) && s.holdToQuit) setOnLongClickListener { t.act(); true } else setOnClickListener { t.act() }
+            if ((t === way || t === speaker) && s.holdToQuit) setOnLongClickListener { t.act(); true } else setOnClickListener { t.act(); coast() }
         })
         requestLayout()
         invalidate()

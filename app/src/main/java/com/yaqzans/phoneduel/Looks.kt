@@ -116,37 +116,41 @@ class HomeScene(private val note: String, start: () -> Unit, join: () -> Unit, a
     }
 }
 
-/** Six games, six chambers. */
-class ModeScene(pick: (Mode) -> Unit, private val knockout: Boolean?, flip: () -> Unit, back: Pair<String, () -> Unit>) : Scene("Pick a game") {
+/** Six games, six chambers. The one on top says what it is, and nothing starts before Play. */
+class ModeScene(pick: (Mode) -> Unit, knockout: Boolean?, flip: (Int) -> Unit, back: Pair<String, () -> Unit>, start: Int = 0) : Scene("Pick a game") {
     override val intro = 0.7f
-    private val names = Mode.entries.map { it.title }
-    private val spots = names.mapIndexed { i, n ->
-        val a = (-90 + 60 * i) * PI / 180
-        Tap(n, 180 + 100 * cos(a).toFloat() - 48, 420 + 100 * sin(a).toFloat() - 48, 96f, 96f) { pick(Mode.entries[i]) }
-    }
-    override val spinner = Spinner(180f, 420f)
+    private val modes = Mode.entries
+    override val spinner = Spinner(180f, 346f, start)
+    private val spots = modes.mapIndexed { i, m -> Tap("${m.title}. ${m.about}", 0f, 0f, 96f, 96f) { spinner.bring(i) } }
     override fun settled() = follow(spinner, spots.withIndex().associate { it.index to it.value })
-    private val rule = knockout?.let { Tap(if (it) "Last one standing" else "First to 3", 50f, 614f, 260f, 48f, flip) }
-    private val leaving = Tap(back.first, 100f, 700f, 160f, 46f, back.second)
-    init { taps += spots; rule?.let { taps += it }; taps += leaving }
+    private val play = Tap("Play", 50f, 624f, 260f, 62f) { if (!deciding) pick(modes[spinner.top]) }
+    private val rule = knockout?.let { Tap(if (it) "Last one standing" else "First to 3", 26f, 706f, 196f, 46f) { flip(spinner.top) } }
+    private val leaving = Tap(back.first, if (rule == null) 100f else 234f, 706f, if (rule == null) 160f else 100f, 46f, back.second)
+    /** Flick it hard and it chooses for you. */
+    private val deciding get() = spinner.spun && spinner.moving
+    init { settled(); taps += spots; taps += play; rule?.let { taps += it }; taps += leaving }
     override fun draw(p: Pen, t: Float) = with(p) {
         fill(ORANGE)
-        // Flick it hard and it chooses for you: whatever stops under the pointer.
-        val fate = spinner.spun
-        block(26f, 58f, 308f, 74f, if (fate) (if (spinner.moving) "FATE IS" else "FATE SAYS") else "PICK YOUR", Type.ANTON, INK)
-        block(26f, 146f, 308f, 74f, if (fate) (if (spinner.moving) "DECIDING" else names[spinner.top].uppercase()) else "POISON", Type.ANTON, CREAM)
-        path("M168,228 h24 l-12,18Z", if (fate) CREAM else INK)
-        cylinder(180f, 420f, (1 - ease(t / 0.7f)) * -4 + spinner.turn, ORANGE, { Chamber.LIVE }) { i, x, y ->
-            if (pressed == names[i]) circle(x, y, 33f, CREAM)
-            val w = names[i].uppercase().split(" ")
+        val m = modes[spinner.top]
+        text(180f, 64f, 17f, "TAP A GAME, OR SPIN IT", Type.ANTON, INK)
+        block(26f, 74f, 308f, 64f, if (deciding) "FATE DECIDES" else m.title.uppercase(), Type.ANTON, CREAM)
+        path("M168,148 h24 l-12,18Z", CREAM)
+        cylinder(180f, 346f, (1 - ease(t / 0.7f)) * -4 + spinner.turn, ORANGE, { Chamber.LIVE }) { i, x, y ->
+            if (pressed == spots[i].label || i == spinner.top && !deciding) circle(x, y, 33f, CREAM)
+            val w = modes[i].title.uppercase().split(" ")
             if (w.size == 1) text(x, y + 7, 19f, w[0], Type.ANTON, INK, 62f)
             else { text(x, y, 20f, w[0], Type.ANTON, INK, 58f); text(x, y + 20, 20f, w[1], Type.ANTON, INK, 58f) }
         }
+        if (!deciding) para(180f, 546f, 21f, m.about, Type.ANTON, INK, 316f)
+        press(play) {
+            rect(play.x, play.y, play.w, play.h, INK, 16f)
+            text(180f, play.y + 43, 33f, "PLAY", Type.ANTON, if (deciding) BRASS_DARK else CREAM)
+        }
         if (rule != null) press(rule) {
-            rect(rule.x, rule.y, rule.w, rule.h, INK, 24f)
-            text(180f, rule.y + 33, 23f, rule.label.uppercase(), Type.ANTON, CREAM, 230f)
-        } else para(180f, 640f, 21f, "Tap a game, or spin it\nand let fate decide.", Type.ANTON, INK, 300f)
-        press(leaving) { text(180f, 731f, 24f, leaving.label.uppercase(), Type.ANTON, CREAM) }
+            rect(rule.x, rule.y, rule.w, rule.h, CREAM, 23f)
+            text(rule.x + rule.w / 2, rule.y + 31, 20f, rule.label.uppercase(), Type.ANTON, INK, 172f)
+        }
+        press(leaving) { text(leaving.x + leaving.w / 2, 737f, 24f, leaving.label.uppercase(), Type.ANTON, CREAM) }
     }
 }
 

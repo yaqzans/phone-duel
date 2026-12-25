@@ -1,13 +1,19 @@
 package com.yaqzans.phoneduel.core
 
 /** Every mode is the same move: arm down, wait, raise, press. Only the twist changes. */
-enum class Mode(val title: String, val rule: String) {
-    STANDOFF("Standoff", "No bell. Once the clock ticks, draw when you dare. The pot grows every second. First hit takes it."),
-    QUICK("Quick draw", "Wait for the bell. First to hit wins."),
-    FAKE("Fake out", "Some bells are fake. Raise for the real one only. It's the one that buzzes."),
-    RUSTY("Rusty gun", "It jams. Keep pressing until it fires."),
-    EYE("Dead eye", "Speed doesn't matter. The best aim wins. You have 3 seconds."),
-    NOON("High noon", "The clock ticks 4 times, then stops. Fire on the seventh. Too early and you lose.");
+enum class Mode(val title: String, val rule: String, /** For somebody who has never played it. */ val about: String) {
+    STANDOFF("Standoff", "No bell. Once the clock ticks, draw when you dare. The pot grows every second. First hit takes it.",
+        "No bell. Once the clock ticks, a pot of money grows every second. Draw when you dare, the first hit takes it."),
+    QUICK("Quick draw", "Wait for the bell. First to hit wins.",
+        "The classic. Wait for the bell, then draw. The first hit wins."),
+    FAKE("Fake out", "Some bells are fake. Raise for the real one only. It's the one that buzzes.",
+        "Some bells are fake. Draw only when your phone buzzes too. Fall for a fake and you lose."),
+    RUSTY("Rusty gun", "It jams. Keep pressing until it fires.",
+        "Wait for the bell, then draw. Your gun jams, so keep pressing until it fires."),
+    EYE("Dead eye", "Speed doesn't matter. The best aim wins. You have 3 seconds.",
+        "Take your time. After the bell you have 3 seconds, and the best aim wins, not the fastest."),
+    NOON("High noon", "The clock ticks 4 times, then stops. Fire on the seventh. Too early and you lose.",
+        "The clock ticks 4 times, then goes quiet. Keep counting in your head and fire on 7. Too early and you lose.");
 
     /** Whoever is first wins, so everybody else can stop as soon as somebody has fired. */
     val race get() = this == QUICK || this == FAKE || this == RUSTY || this == STANDOFF
