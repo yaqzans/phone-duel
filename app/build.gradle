@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.yaqzans.phoneduel'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.yaqzans.phoneduel'
+        minSdk 23
+        targetSdk 35
+        versionCode 15
+        versionName '1.2.1'
+    }
+    // The real key is private, in keys/. Without it the app is signed with the test key, so anybody can build it.
+    def keyFile = rootProject.file('keys/keystore.properties')
+    signingConfigs {
+        debug { storeFile rootProject.file('debug.keystore') }
+        if (keyFile.exists()) release {
+            def p = new Properties(); keyFile.withInputStream { p.load(it) }
+            storeFile rootProject.file(p.storeFile); storePassword p.password; keyAlias p.keyAlias; keyPassword p.password
+        }
+    }
+    // What people install. Test builds are debuggable, and Android runs those a lot slower.
+    buildTypes { release { signingConfig keyFile.exists() ? signingConfigs.release : signingConfigs.debug; minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+    testOptions { unitTests { includeAndroidResources = true; all { maxParallelForks = 4; maxHeapSize = '1g'; systemProperty 'maven.repo.local', "${rootDir}/.gradle-home/robolectric" } } }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-nearby:19.3.0'
+    implementation 'androidx.core:core:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+    testImplementation 'org.json:json:20231013'
+}

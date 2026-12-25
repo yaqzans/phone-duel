@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Duel: a quick draw duel with real phones</title>
+<meta name="description" content="A free Android game for two to six phones. Arm down, wait for the bell, draw your phone and fire. Or hunt six outlaws on your own. No ads, no accounts, no internet needed.">
+<meta property="og:title" content="Phone Duel: a quick draw duel with real phones">
+<meta property="og:description" content="Arm down. Wait for the bell. Draw your phone. Free for Android, no ads, no accounts.">
+<meta property="og:image" content="https://yaqzans.github.io/phone-duel/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FF5B2E">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/anton.woff" as="font" type="font/woff" crossorigin>
+<style>
+@font-face{font-family:Anton;src:url(fonts/anton.woff) format("woff");font-display:swap}
+@font-face{font-family:Ultra;src:url(fonts/ultra.woff) format("woff");font-display:swap}
+@font-face{font-family:Smokum;src:url(fonts/smokum.woff) format("woff");font-display:swap}
+@font-face{font-family:Bevan;src:url(fonts/bevan.woff) format("woff");font-display:swap}
+@font-face{font-family:Yellowtail;src:url(fonts/yellowtail.woff) format("woff");font-display:swap}
+@font-face{font-family:Bowlby;src:url(fonts/bowlby.woff) format("woff");font-display:swap}
+:root{--ink:#1B1A1F;--cream:#FFF3E2;--orange:#FF5B2E;--brass:#F2BE4B;--stock:#FFC91F;--print:#17120F;--red:#C4141F;--green:#0D3B34;--gold:#EDB84A;--sky:#F6A823;--dirt:#D4502A;--dusk:#3A1020;--yellow:#F3E300}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:18px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--orange);-webkit-font-smoothing:antialiased}
+img,video,svg{max-width:100%}
+a{color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:4px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+section{padding:104px 0}
+h1,h2,h3{margin:0;font-weight:400;text-wrap:balance}
+h2{font:400 clamp(44px,6.4vw,84px)/.98 Anton,Impact,sans-serif;text-transform:uppercase}
+p{margin:0 0 14px;max-width:52ch}
+.lead{font-size:21px;line-height:1.5}
+nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.brand{display:flex;align-items:center;gap:12px;font:400 23px/1 Anton,Impact,sans-serif;text-transform:uppercase;text-decoration:none}
+.brand img{width:38px;height:38px;border-radius:9px}
+.links{display:flex;gap:26px;font-size:16px;font-weight:600}
+.links a{text-decoration:none}.links a:hover{text-decoration:underline}
+.btn{display:inline-block;padding:17px 30px;border-radius:12px;font-weight:700;font-size:18px;text-decoration:none;background:var(--ink);color:var(--cream);border:0;cursor:pointer}
+.btn:hover{background:#000}
+.btn.ghost{background:none;color:inherit;box-shadow:inset 0 0 0 2.5px currentColor}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 14px}
+.meta{font-size:15.5px;font-weight:600}
+
+.hero{padding:0 0 96px}
+.hero .cols{display:grid;grid-template-columns:1.25fr .75fr;gap:56px;align-items:center;padding-top:26px}
+h1{font:400 clamp(66px,10.6vw,152px)/.9 Anton,Impact,sans-serif;text-transform:uppercase}
+h1 span{display:block;color:var(--cream)}
+.hero .lead{margin:26px 0 0;font-weight:500}
+.phone{position:relative;width:min(330px,82vw);justify-self:center;border-radius:42px;background:#0b0a0d;padding:11px}
+.phone video{aspect-ratio:720/1560;object-fit:cover}
+.phone video,.phone img{display:block;width:100%;border-radius:32px;background:var(--orange)}
+.film{justify-self:center;text-align:center}.film button{margin-top:16px;border:0;background:none;padding:8px 14px;font:700 16px "Segoe UI",sans-serif;color:var(--ink);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+
+.how{background:#0D0D0D;color:#fff}
+.how h2{color:var(--yellow);font-family:Bowlby,Impact,sans-serif;font-size:clamp(34px,5vw,62px);line-height:1.05}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin:54px 0 0;padding:0;list-style:none}
+.steps svg{display:block;width:100%;height:auto;margin-bottom:18px}
+.steps h3{font:400 27px/1.15 Bowlby,Impact,sans-serif;margin-bottom:8px}
+.steps p{color:#cfcac4}
+
+.try{background:var(--sky);padding-bottom:0;overflow:hidden}
+.try .head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+.try h2{color:var(--dusk)}
+.try .head p{margin:0;max-width:40ch;color:var(--dusk);font-weight:500}
+#duel{position:relative;margin-top:24px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#duel svg{display:block;width:100%;height:auto;max-height:520px;overflow:visible}
+#say{font:400 clamp(30px,5.4vw,64px)/1 Anton,Impact,sans-serif;color:var(--dusk);text-align:center;min-height:1.1em;text-transform:uppercase}
+.pad{position:relative;z-index:1;background:var(--dirt);color:var(--cream);text-align:center;padding:26px 20px 64px}
+.pad #sub{font-size:19px;margin:0 auto 20px;min-height:3.1em;max-width:46ch}
+#hold{touch-action:none;width:min(460px,100%);padding:26px;font:400 27px/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.3px;background:var(--cream);color:var(--dusk);border-radius:18px;-webkit-touch-callout:none}
+#hold.down{background:var(--dusk);color:var(--cream)}
+.pad small{display:block;margin-top:16px;font-size:15.5px}
+.pad label{cursor:pointer}
+
+.games{background:var(--orange)}
+.games .cols{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;margin-top:40px}
+#cyl{display:block;width:min(520px,100%);height:auto;margin:0 auto;cursor:grab;touch-action:pan-y}
+#cyl:active{cursor:grabbing}
+#cyl g.ch{cursor:pointer}
+#cyl g.ch:focus-visible{outline:none}#cyl g.ch:focus-visible .rim{stroke:#fff;stroke-width:7}
+.pick{display:grid;grid-template-columns:1fr 200px;gap:28px;align-items:center}
+.pick h3{font:400 clamp(44px,5vw,66px)/.98 Anton,Impact,sans-serif;text-transform:uppercase;color:var(--cream);margin-bottom:14px}
+.pick p{font-size:19px;font-weight:500}
+.shot{display:block;width:100%;height:auto;border-radius:22px;border:7px solid #0b0a0d;background:#0b0a0d}
+
+.outlaws{background:var(--stock);color:var(--print)}
+.outlaws h2{font-family:Ultra,Georgia,serif;text-transform:none;font-size:clamp(38px,5.6vw,72px);line-height:1.05}
+.outlaws .lead{margin-top:18px}
+.wanted{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:46px}
+.wanted figure{margin:0}
+.wanted figure:nth-child(odd){transform:rotate(-1.4deg)}.wanted figure:nth-child(even){transform:rotate(1.2deg)}
+.wanted .crop{overflow:hidden;aspect-ratio:360/366;border:4px solid var(--print);background:var(--stock)}
+.wanted img{display:block;width:100%;height:auto;margin-top:-13.6%}
+.wanted figcaption{font-size:15px;line-height:1.35;padding:10px 2px 0;font-weight:600}
+
+.replay{background:var(--dusk);color:#FFF1C4}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.replay h2{color:var(--sky)}
+.replay .lead{margin-top:22px}
+
+.saloon{background:var(--green);color:var(--cream)}
+.saloon h2{font:400 clamp(52px,7.4vw,96px)/1 Bevan,Georgia,serif;text-transform:none;color:var(--gold)}
+.saloon h2 i{display:block;font:400 .82em/1 Yellowtail,cursive;color:var(--cream);transform:rotate(-4deg);transform-origin:0 100%;margin-bottom:-.02em}
+.saloon .lead{margin-top:26px}
+.saloon ul{padding-left:20px;margin:18px 0 0}.saloon li{margin:8px 0;max-width:48ch}
+.pair{display:flex;justify-content:center;gap:18px}.pair .shot{width:min(250px,42vw)}
+
+.specs{background:#fff}
+.specs h2{font-size:clamp(38px,5vw,62px)}
+table{width:100%;border-collapse:collapse;margin-top:30px;font-size:17.5px}
+th,td{text-align:left;vertical-align:top;padding:15px 18px 15px 0;border-top:2px solid #e9e4dc}
+th{width:220px}
+.specs p.note{margin-top:28px;font-size:17px}
+
+.cta{background:var(--orange);text-align:center}
+.cta img{width:124px;height:124px;border-radius:28px}
+.cta h2{margin:26px 0 0}
+.cta .btns{justify-content:center}
+footer{background:var(--ink);color:#c9c3ba;font-size:15.5px;padding:34px 0 46px}
+footer p{max-width:none;margin:0 0 8px}
+
+@media (max-width:900px){
+  section{padding:76px 0}
+  .links{display:none}
+  .hero .cols,.two,.games .cols{grid-template-columns:1fr;gap:44px}
+  .steps{grid-template-columns:1fr;gap:44px;max-width:460px}
+  .wanted{grid-template-columns:repeat(3,1fr)}
+  .replay .two>div:first-child,.saloon .two>div:first-child{order:0}
+}
+@media (max-width:560px){
+  .wrap{padding:0 20px}
+  .wanted{grid-template-columns:repeat(2,1fr)}
+  .pick{grid-template-columns:1fr 132px;gap:18px}
+  th{width:auto;padding-right:14px}
+  .btn{width:100%;text-align:center}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<section class="hero">
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><img src="icon.svg" alt="">Phone Duel</a>
+    <div class="links"><a href="#how">How it works</a><a href="#try">Try it</a><a href="#games">Games</a><a href="#outlaws">Outlaws</a><a href="#specs">Specs</a><a href="https://github.com/yaqzans/phone-duel">GitHub</a></div>
+  </nav>
+  <div class="cols">
+    <div>
+      <h1>Draw your <span>phone.</span></h1>
+      <p class="lead">A Wild West duel with real phones and real arms. Arm down, wait for the bell, raise it at your friend and fire. First to hit wins.</p>
+      <div class="btns">
+        <a class="btn" href="https://github.com/yaqzans/phone-duel/releases/latest/download/PhoneDuel.apk">Download for Android</a>
+        <a class="btn ghost" href="#try">Try a duel here</a>
+      </div>
+      <p class="meta">Free. 3.2 MB. Android 6 or newer.<br>No ads, no accounts, no internet needed.</p>
+    </div>
+    <div class="film"><div class="phone">
+      <video id="film" src="trailer.mp4" poster="shots/home.webp" muted loop playsinline preload="metadata" aria-label="Thirty seconds of the game: the menu spins, two players point at each other, the bell rings, a shot, and the slow motion replay"></video></div>
+      <button id="filmsound" type="button">Play with sound</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="how" id="how">
+<div class="wrap">
+  <h2>One move. That's the whole game.</h2>
+  <ol class="steps">
+    <li><svg viewBox="0 0 360 230" role="img" aria-label="A cowboy points a phone at a smaller cowboy"><use href="#m" transform="translate(92 214) scale(1.75)" fill="#FFF3E2"/><g transform="translate(108 95) scale(1.75)" fill="#FFF3E2"><use href="#a"/></g><use href="#m" transform="translate(302 214) scale(-1.15 1.15)" fill="#F3E300"/><path d="M212 95h42m-11-11 11 11-11 11" fill="none" stroke="#F3E300" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h3>Point once</h3><p>At the start of a match, point your phone at the other person and press a volume button. From then on it knows where they stand. Aim at the wall and you miss.</p></li>
+    <li><svg viewBox="0 0 360 230" role="img" aria-label="A cowboy with the arm hanging down"><use href="#m" transform="translate(180 214) scale(1.75)" fill="#FFF3E2"/><g transform="translate(196 95) scale(1.75) rotate(84)" fill="#FFF3E2"><use href="#a"/></g></svg>
+      <h3>Arm down</h3><p>Drop your arm to your side, or put the phone in your pocket. It buzzes when it's ready. Now stare at each other for a while.</p></li>
+    <li><svg viewBox="0 0 360 230" role="img" aria-label="A cowboy fires"><use href="#m" transform="translate(120 214) scale(1.75)" fill="#FFF3E2"/><g transform="translate(136 95) scale(1.75) rotate(-3)"><use href="#a" fill="#FFF3E2"/><path d="M56-4 72-19l1 10 22-7-11 11 14 10-21-3-3 13z" fill="#F3E300"/></g></svg>
+      <h3>Draw</h3><p>The bell rings and the phone buzzes. Raise, aim, press a volume button. You never have to look at the screen.</p></li>
+  </ol>
+</div>
+</section>
+
+<section class="try" id="try">
+<div class="wrap">
+  <div class="head"><h2>Try it here</h2><p>No arm needed. Hold the button to lower your gun, wait for the bell, then let go to fire.</p></div>
+  <div id="duel">
+    <div id="say" aria-live="polite">Sleepy Sue is waiting</div>
+    <svg viewBox="0 0 900 330" aria-hidden="true">
+      <circle cx="450" cy="200" r="128" fill="#FFF1C4"/>
+      <g id="bellpic" transform="translate(450 84)"><g id="bellin"><path d="M-34 44c10-10 8-28 10-44C-22-20-12-32 0-32s22 12 24 32c2 16 0 34 10 44z" fill="#3A1020"/><circle cy="50" r="8" fill="#3A1020"/></g></g>
+      <rect x="-3000" y="306" width="6900" height="60" fill="#D4502A"/>
+      <g id="me" transform="translate(190 318)"><g class="fall"><use href="#m" transform="scale(2.1)" fill="#3A1020"/><g class="arm" transform="translate(19 -143) scale(2.1) rotate(0)"><use href="#a" fill="#3A1020"/><path class="fl" d="M56-4 72-19l1 10 22-7-11 11 14 10-21-3-3 13z" fill="#FFF1C4" visibility="hidden"/></g></g></g>
+      <g id="you" transform="translate(710 318) scale(-1 1)"><g class="fall"><use href="#m" transform="scale(2.1)" fill="#3A1020"/><g class="arm" transform="translate(19 -143) scale(2.1) rotate(84)"><use href="#a" fill="#3A1020"/><path class="fl" d="M56-4 72-19l1 10 22-7-11 11 14 10-21-3-3 13z" fill="#FFF1C4" visibility="hidden"/></g></g></g>
+    </svg>
+  </div>
+</div>
+<div class="pad">
+  <p id="sub">Wanted for napping on duty. She fires 0.70 seconds after the bell.</p>
+  <button id="hold" class="btn" type="button">Hold to lower your gun</button>
+  <small>Space bar works too. <label><input id="snd" type="checkbox" checked> Sound</label></small>
+</div>
+</section>
+
+<section class="games" id="games">
+<div class="wrap">
+  <h2>Six games, six chambers</h2>
+  <p class="lead" style="margin-top:20px">Spin the cylinder in the app and let it choose, or do it right here.</p>
+  <div class="cols">
+    <svg id="cyl" viewBox="-190 -190 380 380" role="group" aria-label="Six games. Pick one, or drag to spin."></svg>
+    <div class="pick"><div aria-live="polite"><h3 id="gname">Standoff</h3><p id="gtext"></p></div><img id="gshot" class="shot" src="shots/mode-standoff.webp" width="540" height="1170" alt=""></div>
+  </div>
+</div>
+</section>
+
+<section class="outlaws" id="outlaws">
+<div class="wrap">
+  <h2>Nobody around? Hunt outlaws.</h2>
+  <p class="lead">Six of them, each with their own tricks, hiding to your left, to your right or straight ahead. Catch them all and they come back faster. The app remembers how far you got.</p>
+  <div class="wanted" id="wanted"></div>
+</div>
+</section>
+
+<section class="replay">
+<div class="wrap two">
+  <div><h2>See who was really first</h2>
+    <p class="lead">After the shooting, both draws play again in slow motion. The arms on the screen move the way your phones did, so there is nothing left to argue about.</p>
+    <p>Every phone times itself against the same bell on a shared clock. A slow connection can't cost you a duel.</p></div>
+  <div class="phone"><video src="replay.mp4" poster="shots/replay.webp" muted loop playsinline preload="none" data-auto aria-label="Slow motion replay of two cowboys drawing, one falls over"></video></div>
+</div>
+</section>
+
+<section class="saloon">
+<div class="wrap two">
+  <div><h2><i>Everybody's</i>Saloon</h2>
+    <p class="lead">Two to six phones. One person opens the saloon, the others knock.</p>
+    <ul><li>Phones find each other directly, or over the same Wi-Fi or one phone's hotspot. No internet needed.</li><li>Play first to three, or last one standing when there are three or more.</li><li>Everybody gets a hat.</li></ul></div>
+  <div class="pair"><img class="shot" src="shots/saloon.webp" width="540" height="1170" alt="Two players at the bar, with buttons to pick a game or shuffle them all"><img class="shot" src="shots/saloon-six.webp" width="540" height="1170" alt="Six players at the bar, each with a different hat"></div>
+</div>
+</section>
+
+<section class="specs" id="specs">
+<div class="wrap">
+  <h2>The small print</h2>
+  <table>
+    <tr><th>Phones</th><td>Android 6 or newer, with a gyro. Most phones have one, some cheap ones don't, and the app tells you. No iPhone version.</td></tr>
+    <tr><th>Size</th><td>3.2 MB, version 1.2.1</td></tr>
+    <tr><th>Sound</th><td>It turns the volume up while you play, so you can hear the bell with your arm down, and puts it back after. There is a mute button on every screen. On silent it stays silent, and it never turns up headphones.</td></tr>
+    <tr><th>Nearby devices</th><td>Asked for when you open or join a saloon, to find the other phone. On older Android this is called location. The app never reads where you are.</td></tr>
+    <tr><th>Internet permission</th><td>Android wants it for any connection, also between two phones on the same Wi-Fi. The app talks to no server.</td></tr>
+    <tr><th>Your data</th><td>Your name, your best time and how many outlaws you caught. They stay on your phone.</td></tr>
+  </table>
+  <p class="note">Use a wrist you trust and hold on to the phone. From far away this looks like drawing a gun, so keep it silly and don't play it near police or strangers.</p>
+</div>
+</section>
+
+<section class="cta">
+<div class="wrap">
+  <img src="icon.svg" alt="">
+  <h2>Pick a bullet</h2>
+  <div class="btns"><a class="btn" href="https://github.com/yaqzans/phone-duel/releases/latest/download/PhoneDuel.apk">Download for Android</a><a class="btn ghost" href="https://github.com/yaqzans/phone-duel">Source code</a></div>
+  <p class="meta" style="margin:0 auto">Android will warn about apps from outside the Play Store. Allow it once.</p>
+</div>
+</section>
+
+<footer><div class="wrap">
+  <p>Phone Duel is by <a href="https://github.com/yaqzans">yaqzans</a>. More free apps in the <a href="https://yaqzans.github.io/apps/">Yaq Shop</a>.</p>
+  <p>Original music, played on recorded instruments from FluidR3 GM by Frank Wen (<a href="https://creativecommons.org/licenses/by/3.0/us/">CC BY 3.0</a>). Lettering: Anton, Ultra, Smokum, Bevan, Yellowtail and Bowlby One, all open fonts.</p>
+</div></footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="m"><path d="M-21-83Q0-76 21-83 24-89 18-88L11-89 9-101Q0-96-9-101L-11-89-18-88Q-24-89-21-83z"/><rect x="-7" y="-86" width="14" height="14" rx="4"/><path d="M-14-74H14L20-32 9-37H-9L-20-32zM-10-40H-1L-5-6-4 0H-19L-16-6zM1-40H10L16-6 19 0H4L5-6z"/><path d="M-12-73-28-52-24-36-18-37-21-51-10-61z"/></g>
+  <g id="a"><rect x="-4" y="-5" width="38" height="9" rx="4"/><rect x="31" y="-8" width="19" height="8" rx="2"/></g>
+</defs></svg>
+
+<script>
+const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches
+
+// ---- films play silently when they come into view, sound only when asked
+const film=$('#film'),fs=$('#filmsound')
+const seen=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting&&!still)v.play().catch(()=>{});else v.pause()}),{threshold:.35})
+document.querySelectorAll('video').forEach(v=>{seen.observe(v);if(still)v.controls=true})
+fs.onclick=()=>{if(film.muted){film.muted=false;film.volume=.7;film.currentTime=0;film.play();fs.textContent='Turn the sound off'}else{film.muted=true;fs.textContent='Play with sound'}}
+
+// ---- wanted posters
+const gang=[['Sleepy Sue','1.80 seconds'],['Moustache Pete','1.45 seconds'],['The Librarian','Fake bells'],['One Eyed Wanda','Your gun jams'],['Bandana Bill','Fake bells, and fast'],['Quick Nora','0.85 seconds']]
+$('#wanted').innerHTML=gang.map(([n,t],i)=>`<figure><div class="crop"><img src="shots/wanted-${i}.webp" width="540" height="1170" alt="Wanted poster of ${n}"></div><figcaption>${t}</figcaption></figure>`).join('')
+
+// ---- the cylinder
+const games=[['Standoff','standoff','No bell. The clock starts ticking and a pot starts growing. Draw whenever you dare. Wait and it gets bigger, wait too long and it goes to them.'],
+ ['Quick draw','quick','The classic. Wait for the bell, first to hit wins.'],['Fake out','fake','Some of the bells are fake. Only the real one buzzes in your hand. Fall for a fake and you lose.'],
+ ['Rusty gun','rusty','It jams. Keep pressing until it finally fires, and keep your aim while you do.'],['Dead eye','eye','Speed counts for nothing. You get three seconds, and the best aim wins.'],
+ ['High noon','noon','The clock ticks four times and goes silent. Count on in your head and fire on the seventh. Too early and you lose.']]
+const cyl=$('#cyl'),NS='http://www.w3.org/2000/svg'
+let turn=0,sel=0,vel=0,drag=null,raf=0
+const pt=(r,d)=>[r*Math.cos(d*Math.PI/180),r*Math.sin(d*Math.PI/180)]
+cyl.innerHTML=`<g id="rot"><circle r="166" fill="#1B1A1F"/>${games.map((_,i)=>{const[x,y]=pt(176,-60+60*i);return`<circle cx="${x}" cy="${y}" r="26" fill="#FF5B2E"/>`}).join('')}${games.map((g,i)=>{const[x,y]=pt(100,-90+60*i),w=g[0].toUpperCase().split(' ');return`<g class="ch" data-i="${i}" tabindex="0" role="button" aria-label="${g[0]}" transform="translate(${x} ${y})"><circle class="rim" r="44" fill="#F2BE4B"/><circle r="36" fill="#B97E1C"/><circle r="33" fill="#F2BE4B"/><g class="t" font-family="Anton,Impact,sans-serif" font-size="${w.length>1?19:14.5}" text-anchor="middle" fill="#1B1A1F">${w.length>1?`<text y="-2">${w[0]}</text><text y="18">${w[1]}</text>`:`<text y="5">${w[0]}</text>`}</g></g>`}).join('')}<circle r="24" fill="#3A3842"/><circle r="9" fill="#1B1A1F"/></g><path d="M-13-186h26L0-168z" fill="#FFF3E2"/>`
+const rot=$('#rot'),texts=[...cyl.querySelectorAll('.t')]
+const paint=()=>{rot.setAttribute('transform',`rotate(${turn})`);texts.forEach(t=>t.setAttribute('transform',`rotate(${-turn})`))}
+const show=i=>{if(i===sel&&$('#gtext').textContent)return;sel=i;$('#gname').textContent=games[i][0];$('#gtext').textContent=games[i][2];$('#gshot').src=`shots/mode-${games[i][1]}.webp`;$('#gshot').alt=`${games[i][0]} in the app`}
+const top6=()=>((Math.round(-turn/60)%6)+6)%6
+function run(to){cancelAnimationFrame(raf);let last=performance.now()
+  const step=n=>{const dt=Math.min(.05,(n-last)/1000);last=n
+    if(to==null&&Math.abs(vel)>70){turn+=vel*dt;vel*=Math.exp(-1.5*dt)}
+    else{const h=to??Math.round((turn+vel*.2)/60)*60;vel*=Math.exp(-9*dt);turn+=(h-turn)*Math.min(1,dt*9);if(Math.abs(h-turn)<.2){turn=h;vel=0;paint();show(top6());return}}
+    paint();show(top6());raf=requestAnimationFrame(step)}
+  if(still){turn=to??Math.round(turn/60)*60;paint();show(top6())}else raf=requestAnimationFrame(step)}
+const ang=e=>{const r=cyl.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI}
+const go=i=>{vel=0;let t=-60*i;t+=Math.round((turn-t)/360)*360;run(t)}
+cyl.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);drag={a:ang(e),t:e.timeStamp,far:0,hit:e.target.closest('.ch')};vel=0;cyl.setPointerCapture(e.pointerId)})
+cyl.addEventListener('pointermove',e=>{if(!drag)return;let d=ang(e)-drag.a;d-=Math.round(d/360)*360;const dt=Math.max(1,e.timeStamp-drag.t)/1000;turn+=d;vel=vel*.5+Math.max(-1700,Math.min(1700,d/dt))*.5;drag.far+=Math.abs(d);drag.a+=d;drag.t=e.timeStamp;paint();show(top6())})
+const drop=e=>{if(!drag)return;const g=drag;drag=null;if(g.far<4&&g.hit)return go(+g.hit.dataset.i);if(e.timeStamp-g.t>90)vel=0;run()}
+cyl.addEventListener('pointerup',drop);cyl.addEventListener('pointercancel',drop)
+cyl.addEventListener('keydown',e=>{const c=e.target.closest('.ch');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(+c.dataset.i)}})
+paint();show(0)
+
+// ---- the duel. Hold is arm down, letting go is the draw
+const foes=[['Sleepy Sue','Wanted for napping on duty.',700],['Moustache Pete','Wanted for cheating at cards.',540],['The Librarian','Wanted for shushing a preacher. She rings fake bells.',500,1],['Bandana Bill','Wanted for robbing the same bank twice. Fake bells too.',400,1],['Quick Nora','Wanted for being too quick.',330]]
+let foe=0,state='idle',timers=[],bellAt=0,best=0
+const hold=$('#hold'),say=t=>$('#say').textContent=t,sub=t=>$('#sub').textContent=t,secs=ms=>(ms/1000).toFixed(2)
+const cache={},play=(n,v=.6)=>{if(!$('#snd').checked)return;const a=(cache[n]??=new Audio(`sounds/${n}.mp3`)).cloneNode();a.volume=v;a.play().catch(()=>{})}
+const limb=(who,deg,ms=130)=>{const a=$(who+' .arm'),from=a._d??(who==='#me'?0:84),t0=performance.now();a._d=deg;const s=n=>{const k=still?1:Math.min(1,(n-t0)/ms),e=1-(1-k)**3;a.setAttribute('transform',`translate(19 -143) scale(2.1) rotate(${from+(deg-from)*e})`);if(k<1&&a._d===deg)requestAnimationFrame(s)};requestAnimationFrame(s)}
+const fall=(who,down)=>{const g=$(who+' .fall');g.style.transition=down&&!still?'transform .38s cubic-bezier(.5,0,.8,.4)':'none';g.style.transform=down?'translateY(-24px) rotate(84deg)':'none'}
+const flash=who=>{const f=$(who+' .fl');f.setAttribute('visibility','visible');setTimeout(()=>f.setAttribute('visibility','hidden'),140)}
+const swing=(big)=>{if(!still)$('#bellin').animate([{transform:'rotate(0)'},{transform:`rotate(${big}deg)`},{transform:`rotate(${-big}deg)`},{transform:`rotate(${big*.5}deg)`},{transform:'rotate(0)'}],{duration:900,easing:'ease-out'})}
+const later=(f,ms)=>timers.push(setTimeout(f,ms)),clear=()=>{timers.forEach(clearTimeout);timers=[]}
+const line=()=>`${foes[foe][1]} ${foe===2?'She':foe===0||foe===4?'She':'He'} fires ${secs(foes[foe][2])} seconds after the bell.`
+function lower(){
+  if(state!=='idle')return
+  state='wait';clear();fall('#me',0);fall('#you',0);limb('#me',84);limb('#you',84);hold.classList.add('down');hold.textContent='Wait for it';say('Steady');play('set',.5)
+  let t=2200+Math.random()*2600
+  if(foes[foe][3]){const n=1+Math.floor(Math.random()*2);for(let i=0;i<n;i++){later(()=>{play('fake',.6);swing(7)},t);t+=1100+Math.random()*1200}}
+  for(let s=1000;s<t-400;s+=1000)later(()=>play('tick',.5),s)
+  later(()=>{state='live';bellAt=performance.now();play('bell',.8);swing(26);say('Draw!');hold.textContent='Let go!'
+    later(()=>limb('#you',0,170),Math.max(0,foes[foe][2]-190));later(()=>{flash('#you');play('shot',.6);end(false)},foes[foe][2])},t)
+}
+function draw(){
+  hold.classList.remove('down')
+  if(state==='wait'){clear();state='over';limb('#me',0);say('Too soon');sub('You drew before the bell. That is a loss.');play('nope',.6);return again()}
+  if(state!=='live')return
+  const ms=performance.now()-bellAt;clear();limb('#me',0,90);flash('#me');play('shot',.7);end(true,ms)
+}
+function end(won,ms){
+  state='over'
+  if(won){if(!best||ms<best)best=ms;setTimeout(()=>fall('#you',1),90);say(`${secs(ms)} seconds`);later(()=>play('win',.5),500);const n=foes[foe][0];if(foe<foes.length-1){foe++;sub(`${n} is caught. Next up: ${foes[foe][0]}. ${line()}`)}else{sub(`${n} is caught, and that was the last one. Your fastest: ${secs(best)} seconds. The real thing is harder.`);foe=0}}
+  else{setTimeout(()=>fall('#me',1),90);say('Dead');sub(`${foes[foe][0]} was quicker. ${line()}`);later(()=>play('die',.5),300)}
+  again()
+}
+function again(){hold.classList.remove('down');hold.textContent='...';hold.disabled=false;later(()=>{state='idle';hold.textContent='Hold to lower your gun'},1300)}
+let held=false
+const down=()=>{if(held)return;held=true;lower()},up=()=>{if(!held)return;held=false;draw()}
+hold.addEventListener('pointerdown',e=>{if(e.button)return;hold.setPointerCapture(e.pointerId);down()})
+hold.addEventListener('pointerup',up);hold.addEventListener('pointercancel',up);hold.addEventListener('contextmenu',e=>e.preventDefault())
+let inview=false;new IntersectionObserver(([e])=>inview=e.isIntersecting,{threshold:.3}).observe($('#duel'))
+const free=e=>!e.target.closest('a,input,summary,.ch,button:not(#hold)')
+addEventListener('keydown',e=>{if(e.key===' '&&inview&&free(e)){e.preventDefault();if(!e.repeat)down()}})
+addEventListener('keyup',e=>{if(e.key===' '&&held){e.preventDefault();up()}})
+addEventListener('blur',()=>{if(held){held=false;clear();state='idle';limb('#me',0);hold.classList.remove('down');hold.textContent='Hold to lower your gun';say(foes[foe][0]+' is waiting')}})
+</script>
+</body>
+</html>

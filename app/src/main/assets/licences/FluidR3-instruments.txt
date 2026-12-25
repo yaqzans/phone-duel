@@ -1,0 +1,4 @@
+The music and sounds use recorded instruments from the FluidR3 GM soundfont by Frank Wen,
+as note files from https://github.com/gleitz/midi-js-soundfonts
+Licence: Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/us/
+Changes: notes were cut, bent, mixed and given echo. The tunes are original to this game.

@@ -1,0 +1,11 @@
+# the signing key, never public
+keys/
+*.jks
+keystore.properties
+
+# made by building
+.gradle/
+.gradle-home/
+build/
+local.properties
+__pycache__/
