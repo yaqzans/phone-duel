@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.svg" width="112" alt="Phone Duel icon: a revolver cylinder with one empty chamber"></p>
+<p align="center"><a href="https://yaqzans.github.io/phone-duel/"><img src="docs/duel.svg" width="100%" alt="Two friends in cowboy hats face each other, phones in hand. The bell rings, both raise their phones, one is quicker. The other falls over and the hat lands on a cat."></a></p>
 
 <h1 align="center">Phone Duel</h1>
 
@@ -8,20 +8,20 @@
 Android 6 or newer, with a gyro. Free, no ads, no accounts, no internet needed.<br>
 <a href="https://yaqzans.github.io/phone-duel/">See the website and try a duel in your browser</a></p>
 
-<p align="center"><a href="https://yaqzans.github.io/phone-duel/"><img src="docs/demo.webp" width="260" alt="The game: the menu cylinder spins, two players point at each other, the bell rings, a shot, and a slow motion replay"></a></p>
-
 ## How it works
 
 1. **Point once.** At the start of a match, point your phone at the other person and press a volume button.
 2. **Arm down.** Drop your arm, or pocket the phone. It buzzes when it's ready.
 3. **Draw.** The bell rings. Raise, aim, press a volume button. First to hit wins.
 
+<img src="docs/demo.webp" width="230" align="right" alt="The app: the menu cylinder spins, two players point at each other, the bell rings, a shot, and a slow motion replay">
+
 You never have to look at the screen. Everything is told by sound and vibration, and direction counts: aim at the wall
 and you miss. Afterwards both draws play again in slow motion.
 
 ## Six games
 
-| Game | |
+| Game | The twist |
 |---|---|
 | Standoff | No bell. A pot grows every second, and the first hit takes it |
 | Quick draw | Wait for the bell, first to hit wins |
@@ -30,7 +30,11 @@ and you miss. Afterwards both draws play again in slow motion.
 | Dead eye | Speed doesn't matter, the best aim wins |
 | High noon | Four ticks, then silence. Fire on the seventh |
 
-Two to six phones, first to three or last one standing. Alone, you hunt six outlaws who keep getting faster.
+Play first to three, or last one standing when there are three or more of you. The host can also spin the cylinder and
+let it choose.
+
+**Nobody around?** Hunt six outlaws on your own. They hide to your left, to your right or straight ahead, and once you
+caught them all they come back faster.
 
 <p align="center">
 <img src="docs/shots/modes.webp" width="200" alt="Picking a game from the cylinder">
@@ -47,6 +51,11 @@ Two to six phones, first to three or last one standing. Alone, you hunt six outl
    phone's hotspot.
 
 From far away it looks like drawing a gun, so keep it silly and don't play it near police or strangers.
+
+## Privacy
+
+The app talks to no server. Your name, your best time and the outlaws you caught stay on your phone. It asks for nearby
+devices (called location on older Android) only to find the other phone, and never reads where you are.
 
 ## Build from source
 

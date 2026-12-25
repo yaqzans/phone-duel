@@ -24,5 +24,5 @@ PY
 $F $V -i runs/site/trailer.rgba -i runs/site/trailer.wav -vf "$BT" $TAG -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart -shortest docs/trailer.mp4 &
 $F $V -i runs/site/replay.rgba -vf "scale=540:-2:out_color_matrix=bt709:out_range=tv" $TAG -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -an -movflags +faststart docs/replay.mp4 &
 $F $V -i runs/site/trailer.rgba -vf "fps=10,scale=260:-1:flags=lanczos" -c:v libwebp -loop 0 -q:v 45 -an docs/demo.webp &
-for f in $(ls runs/site/*.png | grep -vE "contact|desktop|d[01].png"); do $F -i "$f" -vf scale=540:-1 -c:v libwebp -q:v 86 "docs/shots/$(basename "$f" .png).webp"; done
+for f in $(ls runs/site/*.png | grep -vE "contact|desktop|d[01].png"); do case $f in *home.png|*replay.png) W=540;; *) W=400;; esac; $F -i "$f" -vf scale=$W:-1:flags=lanczos -c:v libwebp -q:v 84 "docs/shots/$(basename "$f" .png).webp"; done
 wait; ls -la docs docs/shots | awk '{print $5,$9}' | column -c 150

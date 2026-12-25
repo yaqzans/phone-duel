@@ -8,9 +8,14 @@
 <meta property="og:title" content="Phone Duel: a quick draw duel with real phones">
 <meta property="og:description" content="Arm down. Wait for the bell. Draw your phone. Free for Android, no ads, no accounts.">
 <meta property="og:image" content="https://yaqzans.github.io/phone-duel/cover.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Two friends in cowboy hats point their phones at each other, with a cat in between">
+<meta property="og:url" content="https://yaqzans.github.io/phone-duel/"><meta property="og:type" content="website">
+<link rel="canonical" href="https://yaqzans.github.io/phone-duel/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FF5B2E">
 <link rel="icon" href="icon.svg">
+<link rel="preload" href="duel.svg" as="image">
 <link rel="preload" href="fonts/anton.woff" as="font" type="font/woff" crossorigin>
 <style>
 @font-face{font-family:Anton;src:url(fonts/anton.woff) format("woff");font-display:swap}
@@ -19,7 +24,7 @@
 @font-face{font-family:Bevan;src:url(fonts/bevan.woff) format("woff");font-display:swap}
 @font-face{font-family:Yellowtail;src:url(fonts/yellowtail.woff) format("woff");font-display:swap}
 @font-face{font-family:Bowlby;src:url(fonts/bowlby.woff) format("woff");font-display:swap}
-:root{--ink:#1B1A1F;--cream:#FFF3E2;--orange:#FF5B2E;--brass:#F2BE4B;--stock:#FFC91F;--print:#17120F;--red:#C4141F;--green:#0D3B34;--gold:#EDB84A;--sky:#F6A823;--dirt:#D4502A;--dusk:#3A1020;--yellow:#F3E300}
+:root{--ink:#1B1A1F;--cream:#FFF3E2;--orange:#FF5B2E;--brass:#F2BE4B;--stock:#FFC91F;--print:#17120F;--red:#C4141F;--green:#0D3B34;--gold:#EDB84A;--sky:#F6A823;--dirt:#AE3B1B;--dusk:#3A1020;--yellow:#F3E300}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;font:18px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--orange);-webkit-font-smoothing:antialiased}
@@ -43,20 +48,28 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0
 .btns{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 14px}
 .meta{font-size:15.5px;font-weight:600}
 
-.hero{padding:0 0 96px}
-.hero .cols{display:grid;grid-template-columns:1.25fr .75fr;gap:56px;align-items:center;padding-top:26px}
-h1{font:400 clamp(66px,10.6vw,152px)/.9 Anton,Impact,sans-serif;text-transform:uppercase}
-h1 span{display:block;color:var(--cream)}
-.hero .lead{margin:26px 0 0;font-weight:500}
-.phone{position:relative;width:min(330px,82vw);justify-self:center;border-radius:42px;background:#0b0a0d;padding:11px}
+.hero{padding:0}
+h1{font:400 clamp(66px,12.6vw,154px)/1 Anton,Impact,sans-serif;text-transform:uppercase;margin-top:4px;white-space:nowrap}
+h1 span{color:#fff}
+.hero .row{display:flex;justify-content:space-between;align-items:flex-start;gap:24px 56px;margin-top:22px}
+.hero .lead{margin:0;font-weight:500;max-width:40ch}
+.hero .btns{margin:0 0 10px;flex-wrap:nowrap}
+.hero .btn{white-space:nowrap}
+/* the ground of the picture runs on to both sides, and into the black section below */
+.scene{margin-top:6px;background:linear-gradient(to top,#0D0D0D 11.8%,transparent 11.8%)}
+.scene img{display:block;width:100%;height:clamp(300px,min(42.5vw,100svh - 386px),680px);object-fit:contain;object-position:50% 100%}
+.phone{width:min(330px,82vw);justify-self:center;border-radius:42px;background:#0b0a0d;padding:11px}
 .phone video{aspect-ratio:720/1560;object-fit:cover}
 .phone video,.phone img{display:block;width:100%;border-radius:32px;background:var(--orange)}
-.film{justify-self:center;text-align:center}.film button{margin-top:16px;border:0;background:none;padding:8px 14px;font:700 16px "Segoe UI",sans-serif;color:var(--ink);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.film{justify-self:center;text-align:center}.film .phone{background:#2A282F}.film button{margin-top:16px;border:0;background:none;padding:8px 14px;font:700 16px "Segoe UI",sans-serif;color:#fff;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 
 .how{background:#0D0D0D;color:#fff}
 .how h2{color:var(--yellow);font-family:Bowlby,Impact,sans-serif;font-size:clamp(34px,5vw,62px);line-height:1.05}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin:54px 0 0;padding:0;list-style:none}
-.steps svg{display:block;width:100%;height:auto;margin-bottom:18px}
+.how .cols{display:grid;grid-template-columns:1fr 330px;gap:90px;align-items:center;margin-top:48px}
+.steps{display:grid;gap:46px;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:230px 1fr;gap:0 34px;align-items:center}
+.steps svg{display:block;width:100%;height:auto;grid-row:1/3}
+.steps h3{align-self:end}.steps p{align-self:start;margin:0}
 .steps h3{font:400 27px/1.15 Bowlby,Impact,sans-serif;margin-bottom:8px}
 .steps p{color:#cfcac4}
 
@@ -81,7 +94,7 @@ h1 span{display:block;color:var(--cream)}
 #cyl g.ch{cursor:pointer}
 #cyl g.ch:focus-visible{outline:none}#cyl g.ch:focus-visible .rim{stroke:#fff;stroke-width:7}
 .pick{display:grid;grid-template-columns:1fr 200px;gap:28px;align-items:center}
-.pick h3{font:400 clamp(44px,5vw,66px)/.98 Anton,Impact,sans-serif;text-transform:uppercase;color:var(--cream);margin-bottom:14px}
+.pick h3{font:400 clamp(44px,5vw,66px)/.98 Anton,Impact,sans-serif;text-transform:uppercase;color:#fff;margin-bottom:14px}
 .pick p{font-size:19px;font-weight:500}
 .shot{display:block;width:100%;height:auto;border-radius:22px;border:7px solid #0b0a0d;background:#0b0a0d}
 
@@ -124,8 +137,9 @@ footer p{max-width:none;margin:0 0 8px}
 @media (max-width:900px){
   section{padding:76px 0}
   .links{display:none}
-  .hero .cols,.two,.games .cols{grid-template-columns:1fr;gap:44px}
-  .steps{grid-template-columns:1fr;gap:44px;max-width:460px}
+  .how .cols,.two,.games .cols{grid-template-columns:1fr;gap:44px}
+  .hero .row{flex-direction:column}.hero .btns{flex-wrap:wrap}
+  .scene img{height:50vw;object-fit:cover}
   .wanted{grid-template-columns:repeat(3,1fr)}
   .replay .two>div:first-child,.saloon .two>div:first-child{order:0}
 }
@@ -135,6 +149,8 @@ footer p{max-width:none;margin:0 0 8px}
   .pick{grid-template-columns:1fr 132px;gap:18px}
   th{width:auto;padding-right:14px}
   .btn{width:100%;text-align:center}
+  .steps li{grid-template-columns:118px 1fr;gap:0 20px;align-items:start}.steps svg{margin-top:4px}
+  h1{line-height:.95}h1 span{display:block}.hero .row>div,.hero .btns{width:100%}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -147,28 +163,25 @@ footer p{max-width:none;margin:0 0 8px}
     <a class="brand" href="#"><img src="icon.svg" alt="">Phone Duel</a>
     <div class="links"><a href="#how">How it works</a><a href="#try">Try it</a><a href="#games">Games</a><a href="#outlaws">Outlaws</a><a href="#specs">Specs</a><a href="https://github.com/yaqzans/phone-duel">GitHub</a></div>
   </nav>
-  <div class="cols">
+  <h1>Draw your <span>phone.</span></h1>
+  <div class="row">
+    <p class="lead">A Wild West duel with real phones and real arms. Arm down, wait for the bell, raise it at your friend and fire. First to hit wins.</p>
     <div>
-      <h1>Draw your <span>phone.</span></h1>
-      <p class="lead">A Wild West duel with real phones and real arms. Arm down, wait for the bell, raise it at your friend and fire. First to hit wins.</p>
       <div class="btns">
         <a class="btn" href="https://github.com/yaqzans/phone-duel/releases/latest/download/PhoneDuel.apk">Download for Android</a>
         <a class="btn ghost" href="#try">Try a duel here</a>
       </div>
-      <p class="meta">Free. 3.2 MB. Android 6 or newer.<br>No ads, no accounts, no internet needed.</p>
-    </div>
-    <div class="film"><div class="phone">
-      <video id="film" src="trailer.mp4" poster="shots/home.webp" muted loop playsinline preload="metadata" aria-label="Thirty seconds of the game: the menu spins, two players point at each other, the bell rings, a shot, and the slow motion replay"></video></div>
-      <button id="filmsound" type="button">Play with sound</button>
+      <p class="meta">Free. 3.2 MB. Android 6 or newer. No ads, no accounts.</p>
     </div>
   </div>
 </div>
+<div class="scene"><img src="duel.svg" width="1600" height="680" alt="Two friends in cowboy hats face each other, phones in hand. The bell rings, both raise their phones, one is quicker. The other falls over and the hat lands on a cat."></div>
 </section>
 
 <section class="how" id="how">
 <div class="wrap">
   <h2>One move. That's the whole game.</h2>
-  <ol class="steps">
+  <div class="cols"><ol class="steps">
     <li><svg viewBox="0 0 360 230" role="img" aria-label="A cowboy points a phone at a smaller cowboy"><use href="#m" transform="translate(92 214) scale(1.75)" fill="#FFF3E2"/><g transform="translate(108 95) scale(1.75)" fill="#FFF3E2"><use href="#a"/></g><use href="#m" transform="translate(302 214) scale(-1.15 1.15)" fill="#F3E300"/><path d="M212 95h42m-11-11 11 11-11 11" fill="none" stroke="#F3E300" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h3>Point once</h3><p>At the start of a match, point your phone at the other person and press a volume button. From then on it knows where they stand. Aim at the wall and you miss.</p></li>
     <li><svg viewBox="0 0 360 230" role="img" aria-label="A cowboy with the arm hanging down"><use href="#m" transform="translate(180 214) scale(1.75)" fill="#FFF3E2"/><g transform="translate(196 95) scale(1.75) rotate(84)" fill="#FFF3E2"><use href="#a"/></g></svg>
@@ -176,6 +189,9 @@ footer p{max-width:none;margin:0 0 8px}
     <li><svg viewBox="0 0 360 230" role="img" aria-label="A cowboy fires"><use href="#m" transform="translate(120 214) scale(1.75)" fill="#FFF3E2"/><g transform="translate(136 95) scale(1.75) rotate(-3)"><use href="#a" fill="#FFF3E2"/><path d="M56-4 72-19l1 10 22-7-11 11 14 10-21-3-3 13z" fill="#F3E300"/></g></svg>
       <h3>Draw</h3><p>The bell rings and the phone buzzes. Raise, aim, press a volume button. You never have to look at the screen.</p></li>
   </ol>
+  <div class="film"><div class="phone">
+      <video id="film" src="trailer.mp4" poster="shots/home.webp" muted loop playsinline preload="metadata" aria-label="Thirty seconds of the app: the menu spins, two players point at each other, the bell rings, a shot, and the slow motion replay"></video></div>
+    <button id="filmsound" type="button">Play with sound</button></div></div>
 </div>
 </section>
 
@@ -187,7 +203,7 @@ footer p{max-width:none;margin:0 0 8px}
     <svg viewBox="0 0 900 330" aria-hidden="true">
       <circle cx="450" cy="200" r="128" fill="#FFF1C4"/>
       <g id="bellpic" transform="translate(450 84)"><g id="bellin"><path d="M-34 44c10-10 8-28 10-44C-22-20-12-32 0-32s22 12 24 32c2 16 0 34 10 44z" fill="#3A1020"/><circle cy="50" r="8" fill="#3A1020"/></g></g>
-      <rect x="-3000" y="306" width="6900" height="60" fill="#D4502A"/>
+      <rect x="-3000" y="306" width="6900" height="60" fill="#AE3B1B"/>
       <g id="me" transform="translate(190 318)"><g class="fall"><use href="#m" transform="scale(2.1)" fill="#3A1020"/><g class="arm" transform="translate(19 -143) scale(2.1) rotate(0)"><use href="#a" fill="#3A1020"/><path class="fl" d="M56-4 72-19l1 10 22-7-11 11 14 10-21-3-3 13z" fill="#FFF1C4" visibility="hidden"/></g></g></g>
       <g id="you" transform="translate(710 318) scale(-1 1)"><g class="fall"><use href="#m" transform="scale(2.1)" fill="#3A1020"/><g class="arm" transform="translate(19 -143) scale(2.1) rotate(84)"><use href="#a" fill="#3A1020"/><path class="fl" d="M56-4 72-19l1 10 22-7-11 11 14 10-21-3-3 13z" fill="#FFF1C4" visibility="hidden"/></g></g></g>
     </svg>
@@ -206,7 +222,7 @@ footer p{max-width:none;margin:0 0 8px}
   <p class="lead" style="margin-top:20px">Spin the cylinder in the app and let it choose, or do it right here.</p>
   <div class="cols">
     <svg id="cyl" viewBox="-190 -190 380 380" role="group" aria-label="Six games. Pick one, or drag to spin."></svg>
-    <div class="pick"><div aria-live="polite"><h3 id="gname">Standoff</h3><p id="gtext"></p></div><img id="gshot" class="shot" src="shots/mode-standoff.webp" width="540" height="1170" alt=""></div>
+    <div class="pick"><div aria-live="polite"><h3 id="gname">Standoff</h3><p id="gtext"></p></div><img id="gshot" class="shot" src="shots/mode-standoff.webp" width="400" height="867" alt=""></div>
   </div>
 </div>
 </section>
@@ -233,7 +249,7 @@ footer p{max-width:none;margin:0 0 8px}
   <div><h2><i>Everybody's</i>Saloon</h2>
     <p class="lead">Two to six phones. One person opens the saloon, the others knock.</p>
     <ul><li>Phones find each other directly, or over the same Wi-Fi or one phone's hotspot. No internet needed.</li><li>Play first to three, or last one standing when there are three or more.</li><li>Everybody gets a hat.</li></ul></div>
-  <div class="pair"><img class="shot" src="shots/saloon.webp" width="540" height="1170" alt="Two players at the bar, with buttons to pick a game or shuffle them all"><img class="shot" src="shots/saloon-six.webp" width="540" height="1170" alt="Six players at the bar, each with a different hat"></div>
+  <div class="pair"><img class="shot" src="shots/saloon.webp" width="400" height="867" alt="Two players at the bar, with buttons to pick a game or shuffle them all"><img class="shot" src="shots/saloon-six.webp" width="400" height="867" alt="Six players at the bar, each with a different hat"></div>
 </div>
 </section>
 
@@ -282,7 +298,7 @@ fs.onclick=()=>{if(film.muted){film.muted=false;film.volume=.7;film.currentTime=
 
 // ---- wanted posters
 const gang=[['Sleepy Sue','1.80 seconds'],['Moustache Pete','1.45 seconds'],['The Librarian','Fake bells'],['One Eyed Wanda','Your gun jams'],['Bandana Bill','Fake bells, and fast'],['Quick Nora','0.85 seconds']]
-$('#wanted').innerHTML=gang.map(([n,t],i)=>`<figure><div class="crop"><img src="shots/wanted-${i}.webp" width="540" height="1170" alt="Wanted poster of ${n}"></div><figcaption>${t}</figcaption></figure>`).join('')
+$('#wanted').innerHTML=gang.map(([n,t],i)=>`<figure><div class="crop"><img src="shots/wanted-${i}.webp" width="400" height="867" alt="Wanted poster of ${n}"></div><figcaption>${t}</figcaption></figure>`).join('')
 
 // ---- the cylinder
 const games=[['Standoff','standoff','No bell. The clock starts ticking and a pot starts growing. Draw whenever you dare. Wait and it gets bigger, wait too long and it goes to them.'],
