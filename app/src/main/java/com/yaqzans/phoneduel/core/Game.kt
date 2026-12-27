@@ -57,11 +57,19 @@ data class Screen(
 )
 data class Player(val id: String, val name: String)
 
+/**
+ * The game picker, one screen that everybody shares. [turn] is where the cylinder is, in chambers.
+ * [follow] is false for whoever is turning it, their own phone is already ahead of this.
+ */
+data class Menu(val turn: Float, val moving: Boolean, val spun: Boolean, /** Null with two players, it makes no difference. */ val knockout: Boolean?, val by: String, val follow: Boolean)
+
 interface Fx {
     fun sound(s: Sound)
     fun buzz(beat: LongArray)
     fun cue(c: Cue) { sound(c.sound); buzz(c.beat) }
     fun show(s: Screen)
+    /** The picker opened, or somebody touched it. */
+    fun menu(m: Menu) {}
     /** The phone is going down, or coming back up to be read. */
     fun pocketMode(on: Boolean)
 }
@@ -121,9 +129,6 @@ class Game(
         showLobby()
     }
 
-    /** Back to the saloon from a menu. */
-    fun reshow() = showLobby()
-
     private fun ping(times: Int) {
         if (isHost || times == 0) return
         link.toHost(msg("ping").put("id", myId).put("t", world.now()))
@@ -179,6 +184,60 @@ class Game(
         nextRound()
     }
 
+    // ---------------------------------------------------------------- picking a game, together
+
+    private var turn = 0f
+    private var turning = false
+    private var spun = false
+    private var lastStanding = false
+    private var driver = ""                       // whoever touched it last. Only they turn it
+    private val touches = HashMap<String, Int>()  // how many of each player's touches the host knows about
+    private var myTouches = 0
+    private var hostShares = false                // 1.3 and older kept the picker to the host
+
+    /** Anybody can, not only whoever started the duel. */
+    val canPick get() = bounty == null && players.size > 1 && (isHost || hostShares)
+
+    fun openMenu(at: Int) = ask("open", msg("ask").put("turn", at))
+    fun flipRule() = ask("rule")
+    fun closeMenu() = ask("back")
+    /** Null shuffles. */
+    fun play(mode: Mode?) = ask("play", msg("ask").put("mode", mode?.name ?: ""))
+    /** [touch] is a new finger on it, which takes it over from whoever had it. */
+    fun turnMenu(turn: Float, moving: Boolean, spun: Boolean, touch: Boolean) {
+        if (touch) myTouches++
+        ask("turn", msg("ask").put("turn", turn.toDouble()).put("moving", moving).put("spun", spun).put("touch", myTouches))
+    }
+    private fun ask(what: String, m: JSONObject = msg("ask")) = toReferee(m.put("what", what))
+
+    /** Opening and closing start a new round number, so anything still on its way from before is ignored. */
+    private fun onAsk(m: JSONObject) {
+        if (phase != Phase.LOBBY && phase != Phase.MATCH_OVER || players.size < 2) return
+        val id = m.getString("id")
+        when (m.getString("what")) {
+            "open" -> { round++; turn = m.getDouble("turn").toFloat(); turning = false; spun = false; driver = "" }
+            "turn" -> {
+                val touch = m.getInt("touch")
+                if (touch > (touches[id] ?: 0)) { touches[id] = touch; driver = id }
+                if (driver != id) return
+                turn = m.getDouble("turn").toFloat(); turning = m.getBoolean("moving"); spun = m.getBoolean("spun")
+            }
+            "rule" -> lastStanding = !lastStanding
+            "back" -> { round++; sendLobby(""); return }
+            "play" -> { startMatch(m.getString("mode").let { if (it.isEmpty()) null else Mode.valueOf(it) }, lastStanding); return }
+            else -> return
+        }
+        toAll(msg("menu").put("turn", turn.toDouble()).put("moving", turning).put("spun", spun).put("knockout", lastStanding).put("by", driver).put("touches", JSONObject(touches as Map<*, *>)))
+    }
+
+    private fun onMenu(m: JSONObject) {
+        phase = Phase.LOBBY
+        val by = m.getString("by")
+        // Touched it a moment ago and the host hasn't heard yet? Then this is old news.
+        val upToDate = m.getJSONObject("touches").optInt(myId) >= myTouches
+        fx.menu(Menu(m.getDouble("turn").toFloat(), m.getBoolean("moving"), m.getBoolean("spun"), if (players.size > 2) m.getBoolean("knockout") else null, by, by != myId && upToDate))
+    }
+
     private fun startBounty() {
         players = listOf(Player(myId, myName), Player(OUTLAW, ""))
         alive = players.map { it.id }
@@ -218,7 +277,7 @@ class Game(
         sendLobby(if (midMatch) "$name left. That round does not count." else "$name left.")
     }
 
-    private fun sendLobby(note: String) { toAll(msg("lobby").put("players", playerList()).put("note", note)) }
+    private fun sendLobby(note: String) { toAll(msg("lobby").put("players", playerList()).put("note", note).put("shared", true)) }
 
     private fun maybeGo() {
         if (roundOpen || !ready.containsAll(alive)) return
@@ -329,9 +388,11 @@ class Game(
             "ready" -> if (isHost && sameRound && !roundOpen) { ready.add(m.getString("id")); maybeGo() }
             "result" -> if (isHost && sameRound) onResult(m)
             "asleep" -> if (isHost && sameRound && phase != Phase.RESULT) nextRound()
+            "ask" -> if (isHost && sameRound) onAsk(m)
             // to everyone
             "pong" -> sync.onPong(m.getLong("t"), m.getLong("host"), world.now())
-            "lobby" -> { round = m.getInt("round"); readPlayers(m); showLobby(m.optString("note")) }
+            "lobby" -> { round = m.getInt("round"); readPlayers(m); hostShares = m.optBoolean("shared"); showLobby(m.optString("note")) }
+            "menu" -> { round = m.getInt("round"); onMenu(m) }
             "round" -> { round = m.getInt("round"); readPlayers(m); beginRound(m) }
             "go" -> if (sameRound && !watching) beginWait(m)
             "first" -> if (sameRound && (phase == Phase.LIVE || phase == Phase.WAIT)) {
@@ -583,7 +644,7 @@ class Game(
             if (r == round && (phase == Phase.RESULT || phase == Phase.MATCH_OVER)) fx.show(Screen(Look.REPLAY, mode.title, replayWords(draws, winner), draws = pair(draws, winner), bell = mode != Mode.NOON))
         }
         if (over) world.after(if (watchable.isEmpty()) FATE_MS else NEXT_MS) {
-            if (r == round && phase == Phase.MATCH_OVER) fx.show(Screen(Look.PAPER, if (winner == myId) "LEGEND" else "BURIED", if (isHost) "" else "${players.first().name} calls the rematch.",
+            if (r == round && phase == Phase.MATCH_OVER) fx.show(Screen(Look.PAPER, if (winner == myId) "LEGEND" else "BURIED", if (canPick) "" else "${players.first().name} calls the rematch.",
                 lines = listOf(score.joinToString(", ")), fate = if (winner == myId) Fate.WIN else Fate.DEAD))
         }
     }

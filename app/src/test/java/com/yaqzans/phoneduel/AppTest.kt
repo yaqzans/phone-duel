@@ -51,6 +51,7 @@ abstract class AppBench {
         views().filterIsInstance<Stage>().single().frozenAt = 3f // drawing animations nobody sees makes tests slow
     }
 
+    protected fun <T> on(phone: MainActivity, f: () -> T): T { val was = act; act = phone; try { return f() } finally { act = was } }
     protected fun views(v: View = act.window.decorView): List<View> =
         listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { views(v.getChildAt(it)) } else emptyList()
     protected fun words() = views().joinToString(" | ") { (it as? TextView)?.text ?: it.contentDescription ?: "" }
@@ -160,6 +161,7 @@ class HuntTest : AppBench() {
         val landed = HashSet<Int>()
         for (i in 0 until 10) { act.stage.show(ModeScene({}, null, {}, "Back" to {})); spin(346f, 120 + i * 17, 80L + i * 3); landed += act.stage.scene!!.spinner!!.top }
         snap("74-fate"); assertTrue("it is not always the same one: $landed", landed.size >= 3)
+        repeat(2) { act.stage.show(ModeScene({}, if (it == 0) null else true, {}, "Back" to {}).apply { mover = "Mohammad Wasim" }); act.stage.lead(2f, true, false); snap("77-somebody-else-$it") }
         val m = act.stage.scene!!; val up = m.taps.take(6).minByOrNull { it.y }!!; assertTrue("the top one is the one it names", up.label.startsWith(Mode.entries[m.spinner!!.top].title))
     }
 
@@ -293,7 +295,7 @@ class ScreensTest : AppBench() {
             )) { act.show(s); bad += collisions("${s.look} ${s.big} / ${s.small.take(30)}") }
             stage().show(PaperScene("LEGEND", true, "$who 3, Nadia 1", "", duel, leave)); bad += collisions("rematch")
         }
-        for (k in listOf(null, true, false)) for (m in Mode.entries) { stage().show(ModeScene({}, k, {}, "Back" to {}, m.ordinal)); bad += collisions("modes $k $m"); snap("76-pick-${m.name}-$k") }
+        for (k in listOf(null, true, false)) for (led in listOf("", wide)) for (m in Mode.entries) { stage().show(ModeScene({}, k, {}, "Back" to {}, m.ordinal).apply { mover = led; if (led.isNotEmpty()) spinner.follow(m.ordinal.toFloat(), true, false) }); bad += collisions("modes $k $m"); snap("76-pick-${m.name}-$k") }
         stage().show(PosterScene("ALL BY YOURSELF", "BOUNTY\nHUNT", "Caught: 123. Fastest: 0.42 seconds.\nNext: One Eyed Wanda, \$2050.",
             choices = listOf("Keep hunting" to {}, "Learn the sounds" to {}), quiet = listOf("Start over" to {}, "Back" to {}))); bad += collisions("board")
         stage().show(PosterScene("TAP TO HEAR AND FEEL", "SOUNDS", "Instruments: FluidR3 by Frank Wen, CC BY 3.0", choices = listOf("Aim is set", "Ready, now wait", "The bell: draw!", "You win", "You're dead", "Too soon", "Missed").map { it to {} }, quiet = listOf("Back" to {}))); bad += collisions("sounds")
@@ -365,6 +367,30 @@ class ConnectTest : AppBench() {
         click("Leave"); assertTrue(words(), "Hunt outlaws" in words())
     }
 
+    /** The whole app twice, a host and a guest, over real sockets. Both see the picker, and the guest picks. */
+    @Test fun bothPhonesSeeAndUseThePicker() {
+        val a = act; val b = Robolectric.buildActivity(MainActivity::class.java).setup().get(); b.stage.frozenAt = 3f
+        a.getSharedPreferences("duel", 0).edit().putString("name", "Yaqzan").apply()
+        val both = listOf(a, b); val c = Canvas(Bitmap.createBitmap(108, 240, Bitmap.Config.ARGB_8888))
+        fun await(what: String, ok: () -> Boolean) {
+            repeat(200) { shadowOf(Looper.getMainLooper()).idle(); if (ok()) return; Thread.sleep(25) }
+            fail("no $what. Screens: ${both.map { on(it) { words() } }}")
+        }
+        fun turnOut() { both.forEach { it.stage.frozenAt = null }; repeat(150) { Thread.sleep(2); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)); both.forEach { it.stage.draw(c) } }; both.forEach { it.stage.frozenAt = 3f } }
+        fun tops() = both.map { Mode.entries[it.stage.scene!!.spinner!!.top].name }
+        on(a) { click("Start a duel") }; on(b) { click("Join a duel") }
+        val name = on(a) { words() }.let { Regex("([^|]+)'s saloon").find(it)!!.groupValues[1].trim() }
+        await("the host in the list") { on(b) { "$name (Wi-Fi)" in words() } }; on(b) { click("$name (Wi-Fi)") }
+        await("the choice on both") { both.all { on(it) { "Pick a game" in words() } } }; on(b) { snap("78-guest-saloon") }
+        on(b) { click("Pick a game") }; await("the picker on both") { both.all { it.stage.scene is ModeScene } }; assertEquals(listOf("QUICK", "QUICK"), tops())
+        on(b) { click("Rusty gun") }; await("the host to follow") { a.stage.scene!!.spinner!!.moving }; turnOut(); assertEquals(listOf("RUSTY", "RUSTY"), tops())
+        on(a) { click("High noon") }; await("the guest to follow") { b.stage.scene!!.spinner!!.moving }; turnOut(); assertEquals(listOf("NOON", "NOON"), tops()); on(b) { snap("79-guest-picker") }
+        on(b) { click("Back") }; await("the saloon on both") { both.all { on(it) { "Pick a game" in words() } } }
+        on(a) { click("Pick a game") }; await("the picker again") { both.all { it.stage.scene is ModeScene } }; assertEquals("remembers the last one", listOf("NOON", "NOON"), tops())
+        on(b) { click("Play") }; await("the round on both") { both.all { on(it) { "Point at" in words() } } }
+        both.forEach { on(it) { act.onBackPressed(); act.onBackPressed() } }
+    }
+
     /** The app joins somebody else's duel, and drops hosts that vanish from its list. */
     @Test fun joinsAHostOverRealSockets() {
         val got = ConcurrentLinkedQueue<JSONObject>()
@@ -385,6 +411,7 @@ class ConnectTest : AppBench() {
         click("Nadia"); await("hello") { got.any { it.getString("k") == "hello" } }
         host.send(peer.first(), """{"k":"lobby","round":1,"note":"","players":[{"id":"h","name":"Nadia"},{"id":"me","name":"Yaqzan"}]}""")
         await("lobby") { "Nadia's saloon" in words() }; snap("25-guest")
+        assertFalse("1.3 can't share its picker", "Pick a game" in words()); assertTrue(words(), "Nadia starts the duel" in words())
         host.stop(); await("lost host") { "Lost the connection" in words() }
     }
 }

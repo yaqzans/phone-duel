@@ -4,6 +4,7 @@
 
 Start a duel on the phone first. The PC must be on the same Wi-Fi, or use the USB cable:
     adb forward tcp:5047 tcp:<port the app listens on>, then add 5047 as a third argument.
+A fourth argument, like RUSTY, makes the bot open the picker, turn it there and press Play.
 """
 import json
 import socket
@@ -52,6 +53,20 @@ def later(host_t, f):
     threading.Timer(max(0, (host_t - offset - now()) / 1000), f).start()
 
 
+MODES = ["STANDOFF", "QUICK", "FAKE", "RUSTY", "EYE", "NOON"]
+PICK = sys.argv[4] if len(sys.argv) > 4 else None
+
+
+def pick():
+    """What a finger on a guest's phone would send."""
+    goal, r = MODES.index(PICK), rnd
+    for i in range(1, 11):
+        send(k="ask", what="turn", id=ME, round=r, turn=goal * i / 10, moving=i < 10, spun=False, touch=1)
+        time.sleep(0.07)
+    time.sleep(1.6)
+    send(k="ask", what="play", id=ME, round=r, mode=PICK)
+
+
 reported = set()
 
 
@@ -85,10 +100,15 @@ while time.perf_counter() - t0 < LIMIT:
             if trips[-1] < best:
                 best, offset = trips[-1], m["host"] - (m["t"] + back) // 2
             continue
-        say(k, str({a: b for a, b in m.items() if a not in ("k", "results", "players")})[:150])
+        if k != "menu" or not m["moving"]:
+            say(k, str({a: b for a, b in m.items() if a not in ("k", "results", "players")})[:150])
         rnd = m.get("round", rnd)
         if k == "end":
             say("RESULT", ", ".join(f"{r['id'] == ME and 'bot' or 'phone'} {r['what']} {r['ms']}" for r in m["results"]), "| won by", {"": "nobody", ME: "bot"}.get(m["winner"], "phone"), "| over", m["over"])
+        if k == "lobby" and PICK and len(m["players"]) > 1:
+            send(k="ask", what="open", id=ME, round=rnd, turn=0)
+        elif k == "menu" and PICK and not m["by"]:
+            threading.Thread(target=pick, daemon=True).start()
         if k == "round":
             send(k="ready", id=ME, round=rnd)
         elif k == "go" and SHOOT_MS:

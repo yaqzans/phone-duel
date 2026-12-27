@@ -166,7 +166,7 @@ class Pen(assets: AssetManager) {
 }
 
 /** Something to press. The drawing belongs to the scene, this is where fingers and TalkBack find it. */
-class Tap(val label: String, var x: Float, var y: Float, val w: Float, val h: Float, val act: () -> Unit)
+class Tap(var label: String, var x: Float, var y: Float, val w: Float, val h: Float, val act: () -> Unit)
 
 /** A real view placed on the drawing, for typing a name. */
 class Field(val view: TextView, val x: Float, val y: Float, val w: Float, val h: Float, val size: Float)
@@ -181,15 +181,35 @@ class Spinner(val cx: Float, val cy: Float, start: Int = 0) {
     private var speed = 0f // chambers a second
     private var last = 0f
     private var held = false
+    private var lead: Float? = null // where somebody on another phone has it
+    private var leadMoves = false
+    private var untold = 0f
+    /** Told where it is while this phone turns it: turn, moving, spun, and whether it's a new touch. */
+    var onTurn: (Float, Boolean, Boolean, Boolean) -> Unit = { _, _, _, _ -> }
+    val led get() = lead != null
     var moving = false; private set
     var spun = false; private set // has been flicked properly at least once
     fun covers(x: Float, y: Float) = hypot(x - cx, y - cy) < 180
 
-    fun grab(x: Float, y: Float) { goal = null; held = true; moving = true; speed = 0f; last = angle(x, y) }
+    fun grab(x: Float, y: Float) { goal = null; lead = null; held = true; moving = true; spun = false; speed = 0f; last = angle(x, y); tell(true) }
+    private fun tell(touch: Boolean = false) { untold = 0f; onTurn(goal?.toFloat() ?: turn, moving && goal == null, spun, touch) }
+    /** Often enough to look alive on the other phone, without a message for every frame. */
+    private fun tellSometimes(dt: Float) { untold += dt; if (untold > 0.07f || !moving) tell() }
+
+    /** Somebody else is turning it: go where they are. Takes it out of this phone's fingers. */
+    fun follow(to: Float, stillMoving: Boolean, spun: Boolean) {
+        held = false; goal = null; speed = 0f
+        lead = to; leadMoves = stillMoving; moving = true
+        this.spun = spun
+    }
+    /** Goes straight there, for people without animations. */
+    fun land() { turn = lead ?: return; if (!leadMoves) { lead = null; moving = false } }
+
     private fun angle(x: Float, y: Float) = Math.toDegrees(atan2(y - cy, x - cx).toDouble()).toFloat()
 
     /** Follows the finger. [dt] in seconds. */
     fun drag(x: Float, y: Float, dt: Float) {
+        if (!held) return
         val a = angle(x, y)
         var d = a - last
         if (d > 180) d -= 360
@@ -197,21 +217,28 @@ class Spinner(val cx: Float, val cy: Float, start: Int = 0) {
         last = a
         turn -= d / 60
         if (dt > 0) speed = speed * 0.5f + (-d / 60 / dt).coerceIn(-40f, 40f) * 0.5f
+        tellSometimes(dt)
     }
 
-    fun letGo() { held = false; if (abs(speed) > 4) spun = true }
+    fun letGo() { if (!held) return; held = false; if (abs(speed) > 4) spun = true }
 
     /** Turns chamber [i] to the top, the short way round. */
     fun bring(i: Int) {
         val now = turn.roundToInt()
         val d = Math.floorMod(i - now, 6)
         goal = now + if (d > 3) d - 6 else d
-        speed = 0f; spun = false; moving = true
+        lead = null; speed = 0f; spun = false; moving = true
+        tell(true)
     }
 
     /** One step on its own. True while it still moves. */
     fun step(dt: Float): Boolean {
         if (held || !moving) return moving
+        lead?.let {
+            turn += (it - turn) * min(1f, dt * 12)
+            if (!leadMoves && abs(it - turn) < 0.004f) { turn = it; moving = false; lead = null }
+            return moving
+        }
         goal?.let {
             turn += (it - turn) * min(1f, dt * 9)
             if (abs(it - turn) < 0.004f) { turn = it.toFloat(); moving = false; goal = null }
@@ -224,11 +251,12 @@ class Spinner(val cx: Float, val cy: Float, start: Int = 0) {
             turn += (home - turn) * min(1f, dt * 9)
             if (abs(home - turn) < 0.004f && abs(speed) < 0.05f) { turn = home; speed = 0f; moving = false }
         }
+        tellSometimes(dt)
         return moving
     }
 
     /** Which chamber sits at the top. */
-    val top get() = Math.floorMod(goal ?: turn.roundToInt(), 6)
+    val top get() = Math.floorMod(goal ?: (if (leadMoves) null else lead)?.roundToInt() ?: turn.roundToInt(), 6)
 }
 
 abstract class Scene(val words: String) {
@@ -303,7 +331,15 @@ class Stage(context: Context) : ViewGroup(context) {
         val s = scene?.spinner ?: return
         if (!s.moving) return
         lastFrame = SystemClock.uptimeMillis()
-        if (still) { while (s.step(0.02f)) Unit; rest() }
+        if (still && !s.led) { while (s.step(0.02f)) Unit; rest() }
+        postInvalidateOnAnimation()
+    }
+    /** Somebody else's finger is on the cylinder. */
+    fun lead(turn: Float, moving: Boolean, spun: Boolean) {
+        val s = scene?.spinner ?: return
+        if (!s.moving) lastFrame = SystemClock.uptimeMillis()
+        s.follow(turn, moving, spun)
+        if (still) { s.land(); if (!moving) rest() }
         postInvalidateOnAnimation()
     }
     private fun clicks(s: Spinner) { val n = s.turn.roundToInt(); if (n != clicked) { clicked = n; onClick() } }
@@ -393,7 +429,7 @@ class Stage(context: Context) : ViewGroup(context) {
         val s = scene ?: return
         val spin = s.spinner
         val before = spin?.moving == true
-        if (spin != null && before && !grabbed) {
+        if (spin != null && before) {
             val now = SystemClock.uptimeMillis()
             spin.step(((now - lastFrame) / 1000f).coerceIn(0f, 0.05f))
             lastFrame = now

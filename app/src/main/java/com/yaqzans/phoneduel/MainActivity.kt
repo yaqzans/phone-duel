@@ -38,6 +38,7 @@ import com.yaqzans.phoneduel.core.*
 import org.json.JSONException
 import org.json.JSONObject
 import java.util.UUID
+import kotlin.math.roundToInt
 
 class MainActivity : Activity(), World, Fx, SensorEventListener {
     private val main = Handler(Looper.getMainLooper())
@@ -52,7 +53,6 @@ class MainActivity : Activity(), World, Fx, SensorEventListener {
     internal lateinit var stage: Stage
     private var game: Game? = null
     private var solo = false
-    private var knockout = false
     private var lastPick = Mode.QUICK.ordinal // the easiest one to start with
     private var volumeBefore = -1
     private var muted = false
@@ -250,10 +250,20 @@ class MainActivity : Activity(), World, Fx, SensorEventListener {
                 "Too soon" to Cue.TOO_SOON, "Missed" to Cue.MISS).map { (name, c) -> name to { cue(c) } }, quiet = listOf("Back" to { bountyBoard() })))
     }
 
-    private fun pickMode() {
+    /** The picker is the same screen on every phone, so all of it goes through the game. */
+    override fun menu(m: Menu) {
         val g = game ?: return
-        stage.show(ModeScene({ m -> lastPick = m.ordinal; game?.startMatch(m, knockout) }, if (g.players.size > 2) knockout else null, { knockout = !knockout; lastPick = it; pickMode() },
-            "Back" to { if (g.phase == Phase.LOBBY) g.reshow() else home() }, lastPick))
+        if (!m.moving) lastPick = Math.floorMod(m.turn.roundToInt(), 6)
+        val open = stage.scene as? ModeScene
+        if (open == null) {
+            log("screen: picker")
+            glow(-1f)
+            stage.show(ModeScene({ g.play(it) }, m.knockout, { g.flipRule() }, "Back" to { g.closeMenu() }, m.turn.roundToInt()).also { it.spinner.onTurn = g::turnMenu })
+            return
+        }
+        open.mover = g.players.firstOrNull { it.id == m.by && it.id != g.myId }?.name ?: ""
+        if (open.rule(m.knockout)) stage.rebuild()
+        if (m.follow) stage.lead(m.turn, m.moving, m.spun)
     }
 
     /** Gives whatever the game says its look, plus the buttons that make sense right now. */
@@ -263,7 +273,7 @@ class MainActivity : Activity(), World, Fx, SensorEventListener {
         glow(when (s.look) { Look.DARK -> 0.02f; Look.SALOON, Look.POSTER, Look.PAPER -> -1f; else -> 1f })
         val g = game
         if (g != null) loud(g.phase != Phase.LOBBY)
-        val duels = if (g?.isHost == true && !solo && g.players.size > 1) listOf("Pick a game" to { pickMode() }, "Shuffle them all" to { g.startMatch(null, knockout) })
+        val duels = if (g?.canPick == true) listOf("Pick a game" to { g.openMenu(lastPick) }, "Shuffle them all" to { g.play(null) })
             else emptyList()
         val leave = "Leave" to { home() }
         stage.show(when (s.look) {

@@ -47,7 +47,18 @@ class DuelTest {
             override fun sound(s: Sound) { sounds.add(time to s) }
             override fun buzz(beat: LongArray) {}
             override fun cue(c: Cue) { cues.add(time to c); super.cue(c) }
-            override fun show(s: Screen) { screens.add(s) }
+            override fun show(s: Screen) { screens.add(s); wheel = null }
+            /** The picker as the app wires it up, null while it's closed. */
+            var wheel: Spinner? = null
+            var menu: Menu? = null
+            override fun menu(m: Menu) {
+                menu = m
+                val w = wheel
+                if (w == null) wheel = Spinner(180f, 346f, Math.round(m.turn)).also { it.onTurn = game::turnMenu }
+                else if (m.follow) w.follow(m.turn, m.moving, m.spun)
+            }
+            /** Flicks it, [speed] sideways a frame. Slow ones only turn it. */
+            fun flick(speed: Float, frames: Int = 6) { wheel!!.grab(180f, 246f); for (i in 1..frames) { run(16); wheel!!.drag(180f + speed * i, 246f, 0.016f) }; wheel!!.letGo() }
             override fun pocketMode(on: Boolean) {}
             fun press() = game.onTrigger(now())
             var facing = 0.0 // everybody's sensor has its own idea of north
@@ -64,6 +75,7 @@ class DuelTest {
             while (time < end) {
                 time++
                 while (jobs.isNotEmpty() && jobs.peek().t <= time) jobs.poll().f()
+                if (time % 16 == 0L) phones.forEach { it.wheel?.step(0.016f) }
                 if (time % 5 == 0L) phones.forEach { it.game.onCovered(it.now(), false); it.game.onPose(it.now(), it.pose) }
             }
         }
@@ -90,6 +102,60 @@ class DuelTest {
 
     private fun duel(mode: Mode = Mode.QUICK, lag: (Random) -> Long = { 3L + it.nextLong(20) }, seed: Int = 1) =
         Table(listOf("ann", "bob"), lag, seed).apply { begin(mode); lower() }
+
+    // ------------------------------------------------------------ picking together
+
+    private fun saloon(vararg names: String, lag: (Random) -> Long = { 3L + it.nextLong(20) }, seed: Int = 1) = Table(names.toList(), lag, seed).apply { join() }
+    private fun Table.agree(why: String = "") = assertEquals("$why ${phones.map { it.wheel?.turn }}", 1, phones.map { assertFalse("$why still moving", it.wheel!!.moving); it.wheel!!.turn }.distinct().size)
+
+    @Test fun everybodySeesThePickerAndAnybodyCanUseIt() {
+        for (opener in 0..1) for (picker in 0..1) {
+            val t = saloon("ann", "bob"); assertTrue(t.phones.all { it.game.canPick })
+            t.phones[opener].game.openMenu(1); t.run(200); assertTrue("open on both", t.phones.all { it.wheel?.top == 1 })
+            t.phones[picker].wheel!!.bring(4); t.run(1500); t.agree(); assertTrue(t.phones.all { it.wheel!!.top == 4 })
+            assertEquals("the other one is told who", t.phones[picker].name, t.phones[1 - picker].menu!!.by)
+            t.phones[picker].game.play(Mode.EYE); t.run(300)
+            assertTrue("$opener $picker", t.phones.all { it.game.phase == Phase.MARK }); t.point(); t.lower(); assertTrue(t.phones.all { it.screens.last().small == Mode.EYE.rule })
+        }
+    }
+
+    @Test fun theOtherPhoneWatchesTheSpinLive() {
+        for (who in 0..1) for (seed in 1..5) {
+            val t = saloon("ann", "bob", seed = seed); t.host.game.openMenu(1); t.run(200)
+            val a = t.phones[who]; val b = t.phones[1 - who]
+            a.flick(14f); var apart = 0f; var watched = 0
+            while (a.wheel!!.moving) { t.run(16); if (b.wheel!!.moving) watched++; apart = maxOf(apart, Math.abs(a.wheel!!.turn - b.wheel!!.turn)); if (a.wheel!!.moving && watched == 20) assertTrue("fate decides on both", b.wheel!!.spun) }
+            t.run(1500); t.agree(); assertTrue("it moved along: $watched", watched > 60); assertTrue("never far behind: $apart", apart < 6)
+        }
+    }
+
+    @Test fun twoFingersAtOnceStillEndOnTheSameGame() {
+        for (seed in 1..60) {
+            val r = Random(seed); val t = saloon("ann", "bob", "cat", lag = { 10L + it.nextLong(140) }, seed = seed); t.phones[r.nextInt(3)].game.openMenu(r.nextInt(6)); t.run(400)
+            repeat(8) { val p = t.phones[r.nextInt(3)]; if (r.nextBoolean()) p.wheel!!.bring(r.nextInt(6)) else p.flick(r.nextInt(2, 16).toFloat()); t.run(r.nextLong(500)) }
+            t.run(12_000); t.agree("seed $seed")
+        }
+    }
+
+    @Test fun thePickerClosesForEverybody() {
+        val t = saloon("ann", "bob"); t.phones[1].game.openMenu(2); t.run(200); t.phones[1].wheel!!.bring(5); t.phones[1].game.closeMenu(); t.run(500)
+        assertTrue("back in the saloon", t.phones.all { it.wheel == null && it.screens.last().look == Look.SALOON })
+        // Both open it, both press Play, for different games: one of them counts, on both phones.
+        t.phones.forEach { it.game.openMenu(0) }; t.run(300); t.agree()
+        t.phones[1].game.play(Mode.NOON); t.phones[0].game.play(Mode.RUSTY); t.run(500)
+        assertTrue(t.phones.all { it.game.phase == Phase.MARK && it.wheel == null }); t.point(); t.lower(); assertEquals(1, t.phones.map { it.screens.last().small }.distinct().size)
+        // Somebody walks out while the others are choosing.
+        val u = saloon("ann", "bob", "cat"); u.host.game.openMenu(0); u.run(200); assertEquals(false, u.phones[2].menu!!.knockout)
+        u.phones[2].game.flipRule(); u.run(200); assertTrue("the rule is shared too", u.phones.all { it.menu!!.knockout == true })
+        u.host.game.onGuestGone("cat"); u.run(200); assertTrue(u.phones.take(2).all { it.wheel == null && it.screens.last().small == "cat left." })
+    }
+
+    @Test fun aGuestCanCallTheRematch() {
+        val t = duel(); repeat(3) { t.bell(); t.shoot(0, 300); if (it < 2) { t.run(9000); t.lower() } }
+        t.runUntil { t.phones.all { it.screens.last().look == Look.PAPER } }; assertEquals("", t.phones[1].screens.last().small)
+        t.phones[1].game.openMenu(1); t.run(8000); assertTrue("nothing pops up over it", t.phones.all { it.wheel != null })
+        t.phones[1].game.play(null); t.run(300); assertTrue(t.phones.all { it.game.phase == Phase.MARK && it.game.wins.values.all { w -> w == 0 } })
+    }
 
     @Test fun aRoundStartsWithinSecondsAndTheBellIsTogether() {
         for (seed in 1..30) {

@@ -30,8 +30,8 @@ and you miss. Afterwards both draws play again in slow motion.
 | Dead eye | Speed doesn't matter, the best aim wins |
 | High noon | Four ticks, then silence. Fire on the seventh |
 
-Play first to three, or last one standing when there are three or more of you. The host can also spin the cylinder and
-let it choose.
+Play first to three, or last one standing when there are three or more of you. Everybody sees the same cylinder, and
+anybody can turn it, spin it hard to let it choose, or press Play.
 
 **Nobody around?** Hunt six outlaws on your own. They hide to your left, to your right or straight ahead, and once you
 caught them all they come back faster.

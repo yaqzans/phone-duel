@@ -116,15 +116,25 @@ class HomeScene(private val note: String, start: () -> Unit, join: () -> Unit, a
     }
 }
 
-/** Six games, six chambers. The one on top says what it is, and nothing starts before Play. */
-class ModeScene(pick: (Mode) -> Unit, knockout: Boolean?, flip: (Int) -> Unit, back: Pair<String, () -> Unit>, start: Int = 0) : Scene("Pick a game") {
+/** Six games, six chambers. The one on top says what it is, and nothing starts before Play. Everybody in the duel sees it and can turn it. */
+class ModeScene(pick: (Mode) -> Unit, knockout: Boolean?, flip: () -> Unit, back: Pair<String, () -> Unit>, start: Int = 0) : Scene("Pick a game") {
     override val intro = 0.7f
     private val modes = Mode.entries
     override val spinner = Spinner(180f, 346f, start)
     private val spots = modes.mapIndexed { i, m -> Tap("${m.title}. ${m.about}", 0f, 0f, 96f, 96f) { spinner.bring(i) } }
     override fun settled() = follow(spinner, spots.withIndex().associate { it.index to it.value })
     private val play = Tap("Play", 50f, 624f, 260f, 62f) { if (!deciding) pick(modes[spinner.top]) }
-    private val rule = knockout?.let { Tap(if (it) "Last one standing" else "First to 3", 26f, 706f, 196f, 46f) { flip(spinner.top) } }
+    private val rule = knockout?.let { Tap(ruleName(it), 26f, 706f, 196f, 46f, flip) }
+    private fun ruleName(knockout: Boolean) = if (knockout) "Last one standing" else "First to 3"
+    /** True if that was news. */
+    fun rule(knockout: Boolean?): Boolean {
+        val name = ruleName(knockout ?: return false)
+        if (rule == null || rule.label == name) return false
+        rule.label = name
+        return true
+    }
+    /** Who else is turning it. */
+    var mover = ""
     private val leaving = Tap(back.first, if (rule == null) 100f else 234f, 706f, if (rule == null) 160f else 100f, 46f, back.second)
     /** Flick it hard and it chooses for you. */
     private val deciding get() = spinner.spun && spinner.moving
@@ -132,7 +142,7 @@ class ModeScene(pick: (Mode) -> Unit, knockout: Boolean?, flip: (Int) -> Unit, b
     override fun draw(p: Pen, t: Float) = with(p) {
         fill(ORANGE)
         val m = modes[spinner.top]
-        text(180f, 64f, 17f, "TAP A GAME, OR SPIN IT", Type.ANTON, INK)
+        text(180f, 64f, 17f, if (spinner.led && mover.isNotEmpty()) "${mover.uppercase()} IS TURNING IT" else if (rule == null) "YOU CAN BOTH TAP, SPIN AND PLAY" else "EVERYBODY CAN TAP, SPIN AND PLAY", Type.ANTON, INK)
         block(26f, 74f, 308f, 64f, if (deciding) "FATE DECIDES" else m.title.uppercase(), Type.ANTON, CREAM)
         path("M168,148 h24 l-12,18Z", CREAM)
         cylinder(180f, 346f, (1 - ease(t / 0.7f)) * -4 + spinner.turn, ORANGE, { Chamber.LIVE }) { i, x, y ->
